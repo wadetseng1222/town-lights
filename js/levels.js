@@ -84,9 +84,9 @@ var LEVELS = [
     client: "client_8", clientName: "公園的警衛伯伯",
     story: "公園路口的警示燈要整夜亮著，可是電池常常半夜就沒電了。燈和平常一樣亮就好，太亮反而浪費。我多帶了一個電池，請讓燈可以亮得更久！",
     goals: ["燈泡和平常一樣亮（不要太亮）", "電池要撐得比「只用一個電池」還久"],
-    comps: [{ id: "B1", type: "battery", x: 330, y: 470 }, { id: "B2", type: "battery", x: 670, y: 470 }, { id: "L1", type: "bulb", x: 500, y: 190 }],
+    comps: [{ id: "B1", type: "battery", x: 380, y: 350 }, { id: "B2", type: "battery", x: 380, y: 490 }, { id: "L1", type: "bulb", x: 720, y: 220 }],
     hint: "通電後看看電池下方的字：每個電池出了多少力？兩個電池要怎麼接，才能「一起分擔」，而不是「一起用力推」？試試把兩個電池的＋接＋、－接－。",
-    learn: "兩個電池的正極接正極、負極接負極，叫做「電池並聯」。電池並聯時，燈泡和只用一個電池差不多亮，但是兩個電池一起分擔，可以用比較久。電池串聯：燈比較亮，電池用得比較快；電池並聯：燈的亮度差不多，電池用得比較久。",
+    learn: "兩個電池的正極接正極、負極接負極，叫做「電池並聯」。電池並聯時，每個電池各有一條通路，兩個電池都在出力；燈泡和只用一個電池差不多亮，但是兩個電池一起分擔，可以用比較久。電池串聯：燈比較亮，電池用得比較快；電池並聯：燈的亮度差不多，電池用得比較久。",
     batteryLoad: true,
     compareBat: true,
     predict: {
@@ -106,7 +106,7 @@ var LEVELS = [
       var load = r.batteries.map(function (b) { return b.I / Sim.I0; });
       var working = load.filter(function (x) { return x > 0.08; }).length;
       var g1 = lv === 2, g2 = r.allLit && working === 2 && Math.max.apply(null, load) < 0.75;
-      if (g1 && g2) return { pass: true, goals: [true, true], msg: "燈和平常一樣亮，而且兩個電池一起分擔，每個電池只要出一半的力，可以撐得比較久！你接的是「電池並聯」：＋接＋、－接－。" };
+      if (g1 && g2) return { pass: true, goals: [true, true], msg: "燈和平常一樣亮，而且兩個電池一起分擔，每個電池只要出一半的力，可以撐得比較久！你接的是「電池並聯」：＋接＋、－接－。看看移動的小圓點：兩個電池各有一條通路，一起把電送到燈泡。" };
       if (lv === 0 && r.batOpposed) return { pass: false, goals: [false, false], tag: "電池接反", msg: "燈沒有亮。兩個電池頂在一起了，電流不出來。檢查一下電池的＋、－！" };
       if (lv === 0) return { pass: false, goals: [false, false], tag: "沒有形成通路", msg: NOT_CLOSED };
       if (lv === 3) return { pass: false, goals: [false, false], tag: "選了電池串聯", msg: "燈太亮了！兩個電池一個接一個（電池串聯），一起用力把電推出去，燈很亮，可是每個電池都很吃力，很快就沒電了。有沒有讓兩個電池「一起分擔」的接法？" };

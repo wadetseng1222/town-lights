@@ -13,7 +13,7 @@
     bulb:    { w: 150, h: 178,  a: [-68, 60], b: [68, 60],  la: "",   lb: "" }
   };
   var BULB_IMG = ["bulb_off", "bulb_dim", "bulb_on", "bulb_bright"];
-  var FLOW_COLORS = ["#ffee58", "#4dd0e1", "#f48fb1"];
+  var FLOW_COLORS = ["#ffee58", "#4dd0e1", "#f48fb1", "#aed581"];
 
   /* ---------------- 存檔 ---------------- */
   var save = loadSave();
@@ -461,7 +461,7 @@
       var legend = "";
       if (cur.result.loops.length) {
         legend = '<span class="legend">移動的小圓點是電流：';
-        cur.result.loops.forEach(function (_, k) { legend += '<b style="background:' + FLOW_COLORS[k % 3] + '"></b>第 ' + (k + 1) + " 條通路"; });
+        cur.result.loops.forEach(function (_, k) { legend += '<b style="background:' + FLOW_COLORS[k % FLOW_COLORS.length] + '"></b>第 ' + (k + 1) + " 條通路"; });
         legend += "</span>";
       }
       if (v.pass) {

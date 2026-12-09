@@ -77,7 +77,9 @@ var Sim = (function () {
     return res;
   }
 
-  // 找出電流走的每一條通路（從燈泡出發，順著電流繞回燈泡）
+  // 找出電流走的每一條通路：每個有出力的電池 × 每個亮著的燈泡，各找一條
+  // 「從電池出發、經過這個燈泡、回到電池」的路。
+  // 這樣電池並聯時，兩個電池的通路都會畫出來，不會讓人以為另一個電池沒有作用。
   function findLoops(comps, wires, res) {
     var EPS = 0.004, out = {}; // out[端點] = [{to, kind, ref}]
     function add(from, to, kind, ref) { (out[from] = out[from] || []).push({ to: to, kind: kind, ref: ref }); }
@@ -94,30 +96,39 @@ var Sim = (function () {
       else if (bl.I < -EPS) add(bl.id + ":b", bl.id + ":a", "comp", bl.id);
     });
     var loops = [], seen = {};
-    res.bulbs.forEach(function (bl) {
-      if (bl.level === 0) return;
-      var start = bl.I > 0 ? bl.id + ":b" : bl.id + ":a"; // 電流離開燈泡的端點
-      var goal = bl.I > 0 ? bl.id + ":a" : bl.id + ":b";  // 電流進入燈泡的端點
-      var visited = {}, path = [];
-      function dfs(t) {
-        if (t === goal) return true;
-        visited[t] = true;
+    function key(path) { return path.map(function (s) { return s.kind + s.ref; }).sort().join("|"); }
+    function hasComp(path, id) { return path.some(function (s) { return s.kind === "comp" && s.ref === id; }); }
+    // 從零件 c 出發，順著電流繞回 c；must 不是 null 時，這條路一定要經過零件 must
+    function trace(c, must) {
+      var start = c.I > 0 ? c.id + ":b" : c.id + ":a"; // 電流離開這個零件的端點
+      var goal = c.I > 0 ? c.id + ":a" : c.id + ":b";  // 電流進入這個零件的端點
+      var onPath = {}, path = [];
+      function dfs(t, passed) {
+        if (t === goal) return passed;
+        onPath[t] = true;
         var es = out[t] || [];
         for (var i = 0; i < es.length; i++) {
-          if (visited[es[i].to] && es[i].to !== goal) continue;
-          path.push({ from: t, to: es[i].to, kind: es[i].kind, ref: es[i].ref });
-          if (dfs(es[i].to)) return true;
+          var e = es[i];
+          if (onPath[e.to]) continue;
+          path.push({ from: t, to: e.to, kind: e.kind, ref: e.ref });
+          if (dfs(e.to, passed || (e.kind === "comp" && e.ref === must))) return true;
           path.pop();
         }
+        onPath[t] = false;
         return false;
       }
-      if (!dfs(start)) return;
-      path.push({ from: goal, to: start, kind: "comp", ref: bl.id });
-      var key = path.map(function (s) { return s.kind + s.ref; }).sort().join("|");
-      if (seen[key]) return;
-      seen[key] = true;
+      if (!dfs(start, must === null)) return;
+      path.push({ from: goal, to: start, kind: "comp", ref: c.id });
+      var k = key(path);
+      if (seen[k]) return;
+      seen[k] = true;
       loops.push(path);
-    });
+    }
+    var lit = res.bulbs.filter(function (bl) { return bl.level > 0; });
+    var working = res.batteries.filter(function (bt) { return Math.abs(bt.I) / I0 >= 0.08; });
+    working.forEach(function (bt) { lit.forEach(function (bl) { trace(bt, bl.id); }); });
+    // 保險：還沒畫到的亮燈泡，從燈泡自己出發找一條
+    lit.forEach(function (bl) { if (!loops.some(function (lp) { return hasComp(lp, bl.id); })) trace(bl, null); });
     return loops;
   }
 
