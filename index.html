@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>幫小鎮點亮燈</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- ========== 首頁 ========== -->
+<section id="s-title" class="screen town">
+  <div class="title-box">
+    <p class="subtitle">國小自然 4 上　電路的串聯和並聯</p>
+    <h1>幫小鎮點亮燈</h1>
+    <img class="hero" data-asset="electrician" alt="小電工">
+    <p class="intro">天黑了，小鎮的燈卻不亮。<br>你是小鎮的小電工，用電池、燈泡和電線，把燈一盞一盞點亮吧！</p>
+    <div class="btn-row">
+      <button class="btn big primary" id="btn-start">開始遊戲</button>
+      <button class="btn" id="btn-record">學習紀錄</button>
+    </div>
+  </div>
+</section>
+
+<!-- ========== 地圖（選關卡） ========== -->
+<section id="s-map" class="screen town" hidden>
+  <header class="bar">
+    <button class="btn small" id="btn-map-home">← 首頁（換人）</button>
+    <h2 id="map-title">小鎮地圖</h2>
+    <button class="btn small" id="btn-map-record">學習紀錄</button>
+  </header>
+  <p class="map-tip">選一間房子，接受委託。過關後，房子的燈就會亮起來！</p>
+  <div id="map-grid" class="map-grid"></div>
+</section>
+
+<!-- ========== 關卡 ========== -->
+<section id="s-play" class="screen" hidden>
+  <header class="bar">
+    <button class="btn small" id="btn-back">← 地圖</button>
+    <h2 id="lv-title"></h2>
+    <button class="btn small" id="btn-hint">提示</button>
+  </header>
+  <div class="play">
+    <aside class="panel">
+      <div class="client">
+        <img id="client-img" alt="委託人">
+        <div class="client-side">
+          <b id="client-name"></b>
+          <button class="btn tiny" id="btn-speak">聽委託</button>
+        </div>
+      </div>
+      <p id="story" class="bubble"></p>
+      <h3>過關條件</h3>
+      <ul id="goals" class="goals"></ul>
+      <div id="feedback" class="feedback info"></div>
+    </aside>
+    <main class="boardwrap">
+      <svg id="stage" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
+        <image id="board-bg" x="0" y="0" width="1000" height="600" preserveAspectRatio="none"/>
+        <g id="g-wires"></g>
+        <g id="g-flow"></g>
+        <g id="g-comps"></g>
+        <g id="g-terms"></g>
+        <g id="g-top"></g>
+      </svg>
+      <div class="toolbar">
+        <button class="btn primary" id="btn-power">通電！</button>
+        <button class="btn" id="btn-undo">復原</button>
+        <button class="btn" id="btn-clear">全部拆掉</button>
+        <button class="btn" id="btn-mute">音效：開</button>
+        <div class="meter"><span>用電量</span><div class="meterbar"><i id="meter-fill"></i><b class="tick" title="只接一盞燈的用電量"></b></div><small>｜＝只接一盞燈</small></div>
+      </div>
+      <p class="howto">接電線：先點一個圓形接點，再點另一個接點（也可以直接拖曳）。拆電線：點一下電線。零件可以拖著移動。<br>電池：點一下可以調轉方向；把兩個電池的頭尾靠在一起，就會直接相接。</p>
+    </main>
+  </div>
+</section>
+
+<!-- ========== 學習紀錄 ========== -->
+<section id="s-record" class="screen town" hidden>
+  <header class="bar">
+    <button class="btn small" id="btn-rec-back">← 返回</button>
+    <h2 id="rec-title">學習紀錄</h2>
+    <span></span>
+  </header>
+  <div class="card">
+    <div class="table-wrap"><table id="rec-table"></table></div>
+    <p class="note">紀錄只存在這台裝置的瀏覽器裡，不會上傳到網路。「通電次數」和「花費時間」只算到第一次過關為止。</p>
+    <h3 class="teacher">老師專區</h3>
+    <p class="note" id="rec-count"></p>
+    <div class="btn-row">
+      <button class="btn primary" id="btn-export">匯出全部同學的成績（Excel）</button>
+    </div>
+    <div class="btn-row" style="margin-top:12px">
+      <label class="check"><input type="checkbox" id="chk-unlock"> 開放所有關卡（老師用）</label>
+      <button class="btn small danger" id="btn-reset">清除全部紀錄</button>
+    </div>
+  </div>
+</section>
+
+<!-- ========== 全部過關 ========== -->
+<section id="s-finish" class="screen town" hidden>
+  <div class="title-box">
+    <img class="hero" data-asset="badge" alt="徽章">
+    <h1>小鎮亮起來了！</h1>
+    <p class="intro">你完成了所有委託，成為小鎮認證的小電工。</p>
+    <div class="card learned">
+      <b>你學到了：</b>
+      <ul>
+        <li>電要繞成完整的一圈（通路），燈泡才會亮。</li>
+        <li>電池串聯，燈泡比較亮。</li>
+        <li>燈泡串聯：1 條通路，燈泡比較暗，但是比較省電；一個壞了，全部不亮。</li>
+        <li>燈泡並聯：每個燈泡各有通路，燈泡比較亮，但是比較耗電；一個壞了，其他還會亮。</li>
+      </ul>
+      <p class="note">遊戲裡的亮度是理想的狀況。記得用真的電池、燈泡和電線再接一次，看看結果一不一樣！</p>
+    </div>
+    <div class="btn-row">
+      <button class="btn primary" id="btn-fin-map">回小鎮地圖</button>
+      <button class="btn" id="btn-fin-record">學習紀錄</button>
+    </div>
+  </div>
+</section>
+
+<!-- ========== 彈出視窗 ========== -->
+<div id="modal" class="modal" hidden><div id="modal-box" class="modal-box"></div></div>
+
+<script src="js/assets.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/export.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/levels.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>

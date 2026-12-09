@@ -1,0 +1,158 @@
+/* ============================================================
+   電路計算（不需要修改）
+   把電池、燈泡、電線當成一個電路來算，得到每個燈泡的亮度、
+   有沒有短路，以及電流走了哪幾條通路。
+   ============================================================ */
+var Sim = (function () {
+  var E = 1.5;        // 一個電池的電壓
+  var R_BAT = 0.2;    // 電池內部的電阻
+  var R_BULB = 10;    // 一個燈泡的電阻
+  var R_WIRE = 0.001; // 電線的電阻（非常小）
+  var I0 = E / (R_BULB + R_BAT + 2 * R_WIRE); // 一個電池接一個燈泡時的電流（當作「正常亮」）
+  var SHORT_I = 2.0;  // 電池電流超過這個值就算短路
+
+  function solve(A, b) {
+    var n = b.length, i, j, k;
+    for (i = 0; i < n; i++) {
+      var p = i;
+      for (j = i + 1; j < n; j++) if (Math.abs(A[j][i]) > Math.abs(A[p][i])) p = j;
+      var t = A[i]; A[i] = A[p]; A[p] = t;
+      var tb = b[i]; b[i] = b[p]; b[p] = tb;
+      var d = A[i][i];
+      if (Math.abs(d) < 1e-15) continue;
+      for (j = i + 1; j < n; j++) {
+        var f = A[j][i] / d;
+        if (f === 0) continue;
+        for (k = i; k < n; k++) A[j][k] -= f * A[i][k];
+        b[j] -= f * b[i];
+      }
+    }
+    var x = new Array(n);
+    for (i = n - 1; i >= 0; i--) {
+      var s = b[i];
+      for (k = i + 1; k < n; k++) s -= A[i][k] * x[k];
+      x[i] = Math.abs(A[i][i]) < 1e-15 ? 0 : s / A[i][i];
+    }
+    return x;
+  }
+
+  // comps: [{id, type:'battery'|'bulb'}]；端點名稱為 "id:a"、"id:b"
+  // 電池的 a 是負極、b 是正極
+  // wires: [{a:'B1:b', b:'L1:a'}]；broken: 壞掉的燈泡 id 陣列
+  function run(comps, wires, broken) {
+    broken = broken || [];
+    var idx = {}, n = 0;
+    comps.forEach(function (c) { idx[c.id + ":a"] = n++; idx[c.id + ":b"] = n++; });
+    var A = [], b = [], i;
+    for (i = 0; i < n; i++) { A.push(new Array(n).fill(0)); b.push(0); A[i][i] = 1e-6; }
+    function stamp(p, q, g) { A[p][p] += g; A[q][q] += g; A[p][q] -= g; A[q][p] -= g; }
+    wires.forEach(function (w) { stamp(idx[w.a], idx[w.b], 1 / R_WIRE); });
+    comps.forEach(function (c) {
+      var a = idx[c.id + ":a"], p = idx[c.id + ":b"];
+      if (c.type === "battery") { stamp(a, p, 1 / R_BAT); b[p] += E / R_BAT; b[a] -= E / R_BAT; }
+      else if (broken.indexOf(c.id) < 0) stamp(a, p, 1 / R_BULB);
+    });
+    var V = solve(A, b);
+    var res = { V: {}, bulbs: [], batteries: [], wireI: [], short: false, totalRatio: 0 };
+    Object.keys(idx).forEach(function (t) { res.V[t] = V[idx[t]]; });
+    comps.forEach(function (c) {
+      var va = V[idx[c.id + ":a"]], vb = V[idx[c.id + ":b"]];
+      if (c.type === "battery") {
+        var ib = (E - (vb - va)) / R_BAT; // 從正極流出的電流
+        res.batteries.push({ id: c.id, I: ib });
+        if (Math.abs(ib) > SHORT_I) res.short = true;
+        if (ib > 0) res.totalRatio += ib / I0;
+      } else {
+        var isBroken = broken.indexOf(c.id) >= 0;
+        var il = isBroken ? 0 : (va - vb) / R_BULB;
+        var ratio = Math.abs(il) / I0;
+        // 亮度：0 不亮、1 比較暗、2 正常亮、3 非常亮
+        var level = ratio < 0.08 ? 0 : ratio < 0.75 ? 1 : ratio < 1.5 ? 2 : 3;
+        res.bulbs.push({ id: c.id, I: il, ratio: ratio, level: level, broken: isBroken });
+      }
+    });
+    wires.forEach(function (w) { res.wireI.push((V[idx[w.a]] - V[idx[w.b]]) / R_WIRE); });
+    res.litCount = res.bulbs.filter(function (x) { return x.level > 0; }).length;
+    res.loops = res.short ? [] : findLoops(comps, wires, res);
+    return res;
+  }
+
+  // 找出電流走的每一條通路（從燈泡出發，順著電流繞回燈泡）
+  function findLoops(comps, wires, res) {
+    var EPS = 0.004, out = {}; // out[端點] = [{to, kind, ref}]
+    function add(from, to, kind, ref) { (out[from] = out[from] || []).push({ to: to, kind: kind, ref: ref }); }
+    wires.forEach(function (w, i) {
+      var I = res.wireI[i];
+      if (I > EPS) add(w.a, w.b, "wire", i); else if (I < -EPS) add(w.b, w.a, "wire", i);
+    });
+    res.batteries.forEach(function (bt) {
+      if (bt.I > EPS) add(bt.id + ":a", bt.id + ":b", "comp", bt.id);
+      else if (bt.I < -EPS) add(bt.id + ":b", bt.id + ":a", "comp", bt.id);
+    });
+    res.bulbs.forEach(function (bl) {
+      if (bl.I > EPS) add(bl.id + ":a", bl.id + ":b", "comp", bl.id);
+      else if (bl.I < -EPS) add(bl.id + ":b", bl.id + ":a", "comp", bl.id);
+    });
+    var loops = [], seen = {};
+    res.bulbs.forEach(function (bl) {
+      if (bl.level === 0) return;
+      var start = bl.I > 0 ? bl.id + ":b" : bl.id + ":a"; // 電流離開燈泡的端點
+      var goal = bl.I > 0 ? bl.id + ":a" : bl.id + ":b";  // 電流進入燈泡的端點
+      var visited = {}, path = [];
+      function dfs(t) {
+        if (t === goal) return true;
+        visited[t] = true;
+        var es = out[t] || [];
+        for (var i = 0; i < es.length; i++) {
+          if (visited[es[i].to] && es[i].to !== goal) continue;
+          path.push({ from: t, to: es[i].to, kind: es[i].kind, ref: es[i].ref });
+          if (dfs(es[i].to)) return true;
+          path.pop();
+        }
+        return false;
+      }
+      if (!dfs(start)) return;
+      path.push({ from: goal, to: start, kind: "comp", ref: bl.id });
+      var key = path.map(function (s) { return s.kind + s.ref; }).sort().join("|");
+      if (seen[key]) return;
+      seen[key] = true;
+      loops.push(path);
+    });
+    return loops;
+  }
+
+  // 兩個端點是否被電線直接連在一起（中間不經過零件）
+  function connected(wires, t1, t2) {
+    var parent = {};
+    function find(x) { if (parent[x] === undefined) parent[x] = x; return parent[x] === x ? x : (parent[x] = find(parent[x])); }
+    wires.forEach(function (w) { parent[find(w.a)] = find(w.b); });
+    return find(t1) === find(t2);
+  }
+
+  // 完整分析：通電結果＋「如果某個燈泡壞了」的結果
+  function analyze(comps, wires) {
+    var r = run(comps, wires, []);
+    var bulbs = comps.filter(function (c) { return c.type === "bulb"; });
+    r.allLit = bulbs.length > 0 && r.litCount === bulbs.length;
+    r.minLevel = r.bulbs.reduce(function (m, x) { return Math.min(m, x.level); }, 9);
+    // 每個燈泡輪流壞掉，其他燈泡是否還亮
+    r.survive = r.allLit && bulbs.length > 1 && bulbs.every(function (bk) {
+      var r2 = run(comps, wires, [bk.id]);
+      return !r2.short && r2.bulbs.every(function (x) { return x.id === bk.id || x.level > 0; });
+    });
+    // 兩個燈泡時的接法：串聯或並聯
+    r.topology = null;
+    if (bulbs.length === 2 && r.allLit && !r.short) r.topology = r.survive ? "parallel" : "series";
+    // 兩個電池時：是否頂在一起（＋接＋ 或 －接－）
+    var bats = comps.filter(function (c) { return c.type === "battery"; });
+    r.batOpposed = false;
+    if (bats.length === 2) {
+      var pp = connected(wires, bats[0].id + ":b", bats[1].id + ":b");
+      var mm = connected(wires, bats[0].id + ":a", bats[1].id + ":a");
+      r.batOpposed = (pp || mm) && !(pp && mm);
+    }
+    return r;
+  }
+
+  return { run: run, analyze: analyze, connected: connected, I0: I0 };
+})();

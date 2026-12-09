@@ -1,0 +1,149 @@
+/* ============================================================
+   關卡內容（文字都可以直接修改）
+   ------------------------------------------------------------
+   story   委託人說的話        goals   過關條件（顯示在左邊）
+   hint    按「提示」時顯示     learn   過關後的「學到了」
+   comps   這一關的零件與一開始的位置（工作檯大小是 1000×600）
+   check   判斷有沒有過關：r 是通電後的結果
+           回傳 { pass:是否過關, goals:[每個條件是否達成], msg:說明文字, tag:錯誤類型（寫進學習紀錄） }
+   ============================================================ */
+var NOT_CLOSED = "燈沒有亮。電要從電池的一端出發，經過燈泡，再回到電池的另一端，繞成完整的一圈才會亮。看看閃爍的接點，是不是還沒接上電線？";
+
+var LEVELS = [
+  {
+    id: 1, tag: "暖身", title: "讓一盞燈亮起來",
+    client: "client_1", clientName: "麵包店阿姨",
+    story: "天黑了，麵包店門口的燈卻不亮。小電工，請用電池、燈泡和電線，幫我把燈點亮！",
+    goals: ["燈泡亮起來"],
+    comps: [{ id: "B1", type: "battery", x: 330, y: 430 }, { id: "L1", type: "bulb", x: 640, y: 220 }],
+    hint: "電池有兩端，燈泡座也有兩個接點。用兩條電線，讓電從電池出發，經過燈泡，再回到電池。",
+    learn: "電從電池出發，經過燈泡，再回到電池，繞成完整的一圈，叫做「通路」。通路才能讓燈泡發亮。",
+    check: function (r) {
+      var ok = r.allLit;
+      return { pass: ok, goals: [ok], msg: ok ? "燈亮了！你接出了一條通路。" : NOT_CLOSED, tag: "沒有形成通路" };
+    }
+  },
+  {
+    id: 2, tag: "對照", title: "用兩個電池讓燈更亮",
+    client: "client_2", clientName: "書店老闆",
+    story: "書店的燈太暗，客人看不清楚書上的字。我多準備了一個電池，請用兩個電池讓燈泡變得更亮！",
+    goals: ["燈泡要「非常亮」（比只用一個電池還亮）"],
+    comps: [{ id: "B1", type: "battery", x: 260, y: 440 }, { id: "B2", type: "battery", x: 560, y: 440 }, { id: "L1", type: "bulb", x: 410, y: 190 }],
+    hint: "把兩個電池「一個接一個」排成一排：前一個電池的＋，接到下一個電池的－。可以用電線接，也可以把兩個電池的頭尾直接靠在一起。點一下電池，可以調轉方向。",
+    learn: "兩個電池的正極（＋）接負極（－），一個接一個連起來，叫做「電池串聯」。電池串聯時，燈泡比只用一個電池更亮。",
+    check: function (r) {
+      var lv = r.bulbs[0].level;
+      if (lv === 3) return { pass: true, goals: [true], msg: "燈泡變得非常亮！你把兩個電池「串聯」起來了。" };
+      if (lv === 0 && r.batOpposed) return { pass: false, goals: [false], tag: "電池接反", msg: "燈沒有亮。兩個電池頂在一起了（＋接＋，或－接－），電流不出來。檢查一下電池的＋、－！" };
+      if (lv === 0) return { pass: false, goals: [false], tag: "沒有形成通路", msg: NOT_CLOSED };
+      return { pass: false, goals: [false], tag: "電池沒有串聯", msg: "燈亮了，可是和只用一個電池一樣亮。兩個電池要怎麼接，才能一起出力？試試看一個電池的＋接到另一個電池的－。" };
+    }
+  },
+  {
+    id: 3, tag: "探索", title: "讓兩盞燈都亮",
+    client: "client_3", clientName: "小妹妹",
+    story: "我的房間有兩盞小夜燈，可是只有一個電池。可以讓兩盞燈都亮起來嗎？",
+    goals: ["兩盞燈都亮"],
+    comps: [{ id: "B1", type: "battery", x: 500, y: 460 }, { id: "L1", type: "bulb", x: 320, y: 200 }, { id: "L2", type: "bulb", x: 680, y: 200 }],
+    hint: "有兩種接法：① 兩個燈泡一個接一個，排在同一條路上。② 兩個燈泡各自接到電池的兩端。",
+    learn: "兩個燈泡有兩種接法。一個接一個連在同一條通路上，叫做「燈泡串聯」（1 條通路）；每個燈泡各自接到電池兩端，叫做「燈泡並聯」（2 條通路）。",
+    predict: {
+      q: "通電之前先猜猜看：你接的電路，兩盞燈會怎樣？",
+      when: function (r) { return !r.short; },
+      options: [
+        { label: "兩盞都亮", test: function (r) { return r.litCount === 2; } },
+        { label: "只亮一盞", test: function (r) { return r.litCount === 1; } },
+        { label: "都不亮", test: function (r) { return r.litCount === 0; } }
+      ]
+    },
+    check: function (r) {
+      if (r.topology === "series") return { pass: true, goals: [true], found: "series", msg: "兩盞燈都亮了！你接的是「燈泡串聯」，共 1 條通路。" };
+      if (r.topology === "parallel") return { pass: true, goals: [true], found: "parallel", msg: "兩盞燈都亮了！你接的是「燈泡並聯」，共 2 條通路。" };
+      if (r.litCount === 1) return { pass: false, goals: [false], tag: "只亮一盞", msg: "只有一盞燈亮。另一盞燈有接進通路裡嗎？電要能流進燈泡，再流出來。" };
+      return { pass: false, goals: [false], tag: "沒有形成通路", msg: NOT_CLOSED };
+    }
+  },
+  {
+    id: 4, tag: "比較", title: "兩盞燈都要很亮",
+    client: "client_4", clientName: "老爺爺",
+    story: "我的眼睛不好，客廳的兩盞燈都要夠亮才行。每一盞都要和「只接一盞燈」的時候一樣亮喔！",
+    goals: ["兩盞燈都亮", "兩盞燈都不能變暗"],
+    comps: [{ id: "B1", type: "battery", x: 500, y: 460 }, { id: "L1", type: "bulb", x: 320, y: 200 }, { id: "L2", type: "bulb", x: 680, y: 200 }],
+    hint: "回想上一關的兩種接法。哪一種接法，每個燈泡都有自己的一條通路？",
+    learn: "燈泡並聯時，每個燈泡都和只接一個燈泡時一樣亮；燈泡串聯時，每個燈泡都變暗，但是比較省電。注意：電池是「串聯」比較亮，燈泡卻是「並聯」比較亮，兩個不一樣喔！",
+    compare: true,
+    check: function (r) {
+      if (!r.allLit) return { pass: false, goals: [false, false], tag: r.litCount === 1 ? "只亮一盞" : "沒有形成通路", msg: r.litCount === 1 ? "只有一盞燈亮，老爺爺要兩盞都亮。" : NOT_CLOSED };
+      if (r.minLevel >= 2) return { pass: true, goals: [true, true], msg: "兩盞燈都很亮！你接的是「燈泡並聯」，共 2 條通路。" };
+      return { pass: false, goals: [true, false], tag: "選了燈泡串聯", msg: "燈太暗了，老爺爺看不清楚。兩盞燈串在同一條通路上（燈泡串聯），每盞燈都會變暗。有沒有別的接法？" };
+    }
+  },
+  {
+    id: 5, tag: "推論", title: "一盞燈壞了，另一盞還要亮",
+    client: "client_5", clientName: "阿姨",
+    story: "我家走廊有兩盞燈。上次一盞燈壞掉，整條走廊都黑了，好危險！請幫我接成「一盞燈壞了，另一盞還會亮」。",
+    goals: ["兩盞燈都亮", "一盞燈壞了，另一盞還會亮"],
+    comps: [{ id: "B1", type: "battery", x: 500, y: 460 }, { id: "L1", type: "bulb", x: 320, y: 200 }, { id: "L2", type: "bulb", x: 680, y: 200 }],
+    hint: "燈泡壞掉，就像那裡的電線斷開一樣。如果兩盞燈在同一條通路上，會怎樣？如果各有各的通路呢？",
+    learn: "燈泡串聯只有 1 條通路，一個燈泡壞了，通路斷開，全部都不亮。燈泡並聯有 2 條通路，一個燈泡壞了，另一條通路還是通的，另一個燈泡繼續亮。家裡的電燈就是並聯的。",
+    breakTest: true,
+    predict: {
+      q: "等一下會有一盞燈壞掉。猜猜看：你接的電路，另一盞燈會怎樣？",
+      when: function (r) { return !r.short && r.allLit; },
+      options: [
+        { label: "繼續亮", test: function (r) { return r.survive; } },
+        { label: "也跟著熄滅", test: function (r) { return !r.survive; } }
+      ]
+    },
+    check: function (r) {
+      if (!r.allLit) return { pass: false, goals: [false, false], tag: r.litCount === 1 ? "只亮一盞" : "沒有形成通路", msg: r.litCount === 1 ? "只有一盞燈亮。先讓兩盞燈都亮起來吧！" : NOT_CLOSED };
+      if (r.survive) return { pass: true, goals: [true, true], msg: "一盞燈壞了，另一盞還是亮著！因為燈泡並聯有 2 條通路，一條斷了，另一條還是通的。" };
+      return { pass: false, goals: [true, false], tag: "選了燈泡串聯", msg: "一盞燈壞了，另一盞也熄滅了。兩盞燈在同一條通路上（燈泡串聯），一個地方斷開，整條通路就斷了。怎麼接，才能讓每盞燈都有自己的通路？" };
+    }
+  },
+  {
+    id: 6, tag: "省電", title: "讓電池撐到天亮",
+    client: "client_7", clientName: "露營的哥哥",
+    story: "今晚我要在山上露營，只帶了一個電池。帳篷的兩盞小燈都要亮，暗一點沒關係，可是一定要省電，電池才能撐到天亮！",
+    goals: ["兩盞燈都亮", "用電量要比「只接一盞燈」還少"],
+    comps: [{ id: "B1", type: "battery", x: 500, y: 460 }, { id: "L1", type: "bulb", x: 320, y: 200 }, { id: "L2", type: "bulb", x: 680, y: 200 }],
+    hint: "看看右下角的「用電量」。回想第 4 關：哪一種接法燈泡比較暗，卻比較省電？",
+    learn: "燈泡串聯時，兩盞燈共用 1 條通路，每盞燈比較暗，可是用的電比較少，電池可以用比較久。燈泡並聯比較亮，但是比較耗電。兩種接法各有用處，要看需要來選。",
+    compare: true,
+    check: function (r) {
+      if (!r.allLit) return { pass: false, goals: [false, false], tag: r.litCount === 1 ? "只亮一盞" : "沒有形成通路", msg: r.litCount === 1 ? "只有一盞燈亮，帳篷的兩盞燈都要亮。" : NOT_CLOSED };
+      if (r.totalRatio < 0.9) return { pass: true, goals: [true, true], msg: "兩盞燈都亮了，而且很省電！你接的是「燈泡串聯」，共 1 條通路。燈比較暗，但是電池可以用比較久。" };
+      return { pass: false, goals: [true, false], tag: "選了燈泡並聯", msg: "兩盞燈都很亮，可是太耗電了（看看用電量），電池撐不到天亮。兩盞燈各走各的通路（燈泡並聯），用的電比較多。有沒有比較省電的接法？" };
+    }
+  },
+  {
+    id: 7, tag: "挑戰", title: "廣場的大路燈",
+    client: "client_6", clientName: "鎮長",
+    story: "今晚廣場要辦夜市！兩盞大路燈都要「非常亮」，而且就算一盞壞了，另一盞也要繼續亮。這裡有兩個電池，靠你了，小電工！",
+    goals: ["兩盞燈都亮", "兩盞燈都「非常亮」", "一盞燈壞了，另一盞還會亮"],
+    comps: [{ id: "B1", type: "battery", x: 350, y: 480 }, { id: "B2", type: "battery", x: 650, y: 480 }, { id: "L1", type: "bulb", x: 320, y: 190 }, { id: "L2", type: "bulb", x: 680, y: 190 }],
+    hint: "把前面學到的合起來：電池要怎麼接才更有力（第 2 關）？燈泡要怎麼接才不會一起熄滅（第 5 關）？",
+    learn: "電池串聯讓燈更亮，燈泡並聯讓每盞燈各有通路。先看清楚委託的條件，再決定電池和燈泡各要怎麼接。",
+    breakTest: true,
+    predict: {
+      q: "等一下會有一盞路燈壞掉。猜猜看：你接的電路，另一盞路燈會怎樣？",
+      when: function (r) { return !r.short && r.allLit; },
+      options: [
+        { label: "繼續亮", test: function (r) { return r.survive; } },
+        { label: "也跟著熄滅", test: function (r) { return !r.survive; } }
+      ]
+    },
+    check: function (r) {
+      var g = [r.allLit, r.allLit && r.minLevel >= 3, r.survive];
+      if (g[0] && g[1] && g[2]) return { pass: true, goals: g, msg: "一盞路燈壞了，另一盞還是非常亮，廣場的夜市可以繼續！你用了「電池串聯」讓燈更亮，又用了「燈泡並聯」讓兩盞燈各有通路。" };
+      var msg, tag;
+      if (!g[0]) {
+        if (r.litCount === 0 && r.batOpposed) { msg = "燈沒有亮。兩個電池頂在一起了（＋接＋，或－接－）。檢查一下電池的＋、－！"; tag = "電池接反"; }
+        else if (r.litCount === 1) { msg = "只有一盞燈亮，鎮長要兩盞都亮。"; tag = "只亮一盞"; }
+        else { msg = NOT_CLOSED; tag = "沒有形成通路"; }
+      } else if (!g[2]) { msg = "一盞路燈壞了，另一盞也跟著熄滅，廣場全黑了。兩盞燈在同一條通路上（燈泡串聯），一個地方斷開，整條通路就斷了。"; tag = "選了燈泡串聯"; }
+      else { msg = "兩盞燈各有通路了，可是還不夠亮。兩個電池要怎麼接，才能一起出力？"; tag = "電池沒有串聯"; }
+      return { pass: false, goals: g, msg: msg, tag: tag };
+    }
+  }
+];
