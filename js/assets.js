@@ -26,9 +26,10 @@ var ASSETS = {
   client_2:    "assets/client_2.svg",     // 第 2 關委託人：書店老闆
   client_3:    "assets/client_3.svg",     // 第 3 關委託人：小妹妹
   client_4:    "assets/client_4.svg",     // 第 4 關委託人：老爺爺
-  client_5:    "assets/client_5.svg",     // 第 5 關委託人：阿姨
-  client_6:    "assets/client_6.svg",     // 第 7 關委託人：鎮長
+  client_5:    "assets/client_5.svg",     // 第 7 關委託人：阿姨
+  client_6:    "assets/client_6.svg",     // 第 8 關委託人：鎮長
   client_7:    "assets/client_7.svg",     // 第 6 關委託人：露營的哥哥
+  client_8:    "assets/client_8.svg",     // 第 5 關委託人：公園的警衛伯伯
 
   // 地圖與圖示
   house_dark:  "assets/house_dark.svg",   // 還沒過關的房子（160×160）

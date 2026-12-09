@@ -4,6 +4,7 @@
    story   委託人說的話        goals   過關條件（顯示在左邊）
    hint    按「提示」時顯示     learn   過關後的「學到了」
    comps   這一關的零件與一開始的位置（工作檯大小是 1000×600）
+   順序    陣列的順序就是關卡順序（第幾關）；id 只是存檔用的代號，不要改
    check   判斷有沒有過關：r 是通電後的結果
            回傳 { pass:是否過關, goals:[每個條件是否達成], msg:說明文字, tag:錯誤類型（寫進學習紀錄） }
    ============================================================ */
@@ -79,6 +80,56 @@ var LEVELS = [
     }
   },
   {
+    id: 8, tag: "耐用", title: "讓警示燈亮得更久",
+    client: "client_8", clientName: "公園的警衛伯伯",
+    story: "公園路口的警示燈要整夜亮著，可是電池常常半夜就沒電了。燈和平常一樣亮就好，太亮反而浪費。我多帶了一個電池，請讓燈可以亮得更久！",
+    goals: ["燈泡和平常一樣亮（不要太亮）", "電池要撐得比「只用一個電池」還久"],
+    comps: [{ id: "B1", type: "battery", x: 330, y: 470 }, { id: "B2", type: "battery", x: 670, y: 470 }, { id: "L1", type: "bulb", x: 500, y: 190 }],
+    hint: "通電後看看電池下方的字：每個電池出了多少力？兩個電池要怎麼接，才能「一起分擔」，而不是「一起用力推」？試試把兩個電池的＋接＋、－接－。",
+    learn: "兩個電池的正極接正極、負極接負極，叫做「電池並聯」。電池並聯時，燈泡和只用一個電池差不多亮，但是兩個電池一起分擔，可以用比較久。電池串聯：燈比較亮，電池用得比較快；電池並聯：燈的亮度差不多，電池用得比較久。",
+    batteryLoad: true,
+    compareBat: true,
+    predict: {
+      q: "通電之前先猜猜看：和只用一個電池比起來，你接的燈泡會怎樣？",
+      when: function (r) { return !r.short && r.allLit; },
+      options: [
+        { label: "比較亮", test: function (r) { return r.bulbs[0].level === 3; } },
+        { label: "差不多亮", test: function (r) { return r.bulbs[0].level === 2; } },
+        { label: "比較暗", test: function (r) { return r.bulbs[0].level === 1; } }
+      ]
+    },
+    shortMsg: function (r) {
+      if (r.batCross) return "短路了！兩個電池的＋接到了另一個電池的－，電沒有經過燈泡，就在兩個電池之間繞圈圈，電池和電線會發燙，非常危險。真的電池千萬不可以這樣接！要「＋接＋、－接－」才對。";
+    },
+    check: function (r) {
+      var lv = r.bulbs[0].level;
+      var load = r.batteries.map(function (b) { return b.I / Sim.I0; });
+      var working = load.filter(function (x) { return x > 0.08; }).length;
+      var g1 = lv === 2, g2 = r.allLit && working === 2 && Math.max.apply(null, load) < 0.75;
+      if (g1 && g2) return { pass: true, goals: [true, true], msg: "燈和平常一樣亮，而且兩個電池一起分擔，每個電池只要出一半的力，可以撐得比較久！你接的是「電池並聯」：＋接＋、－接－。" };
+      if (lv === 0 && r.batOpposed) return { pass: false, goals: [false, false], tag: "電池接反", msg: "燈沒有亮。兩個電池頂在一起了，電流不出來。檢查一下電池的＋、－！" };
+      if (lv === 0) return { pass: false, goals: [false, false], tag: "沒有形成通路", msg: NOT_CLOSED };
+      if (lv === 3) return { pass: false, goals: [false, false], tag: "選了電池串聯", msg: "燈太亮了！兩個電池一個接一個（電池串聯），一起用力把電推出去，燈很亮，可是每個電池都很吃力，很快就沒電了。有沒有讓兩個電池「一起分擔」的接法？" };
+      if (working < 2) return { pass: false, goals: [true, false], tag: "只用一個電池", msg: "燈亮了，可是只有一個電池在出力（看看電池下方的字），另一個電池在休息，這樣撐的時間和只用一個電池一樣。怎麼接，才能讓兩個電池一起分擔？" };
+      return { pass: false, goals: [g1, g2], tag: "沒有形成通路", msg: "再檢查一下：兩個電池都要接到燈泡的通路上，燈要和平常一樣亮。" };
+    }
+  },
+  {
+    id: 6, tag: "省電", title: "讓電池撐到天亮",
+    client: "client_7", clientName: "露營的哥哥",
+    story: "今晚我要在山上露營，只帶了一個電池。帳篷的兩盞小燈都要亮，暗一點沒關係，可是一定要省電，電池才能撐到天亮！",
+    goals: ["兩盞燈都亮", "用電量要比「只接一盞燈」還少"],
+    comps: [{ id: "B1", type: "battery", x: 500, y: 460 }, { id: "L1", type: "bulb", x: 320, y: 200 }, { id: "L2", type: "bulb", x: 680, y: 200 }],
+    hint: "看看右下角的「用電量」。回想第 4 關：哪一種接法燈泡比較暗，卻比較省電？",
+    learn: "燈泡串聯時，兩盞燈共用 1 條通路，每盞燈比較暗，可是用的電比較少，電池可以用比較久。燈泡並聯比較亮，但是比較耗電。兩種接法各有用處，要看需要來選。",
+    compare: true,
+    check: function (r) {
+      if (!r.allLit) return { pass: false, goals: [false, false], tag: r.litCount === 1 ? "只亮一盞" : "沒有形成通路", msg: r.litCount === 1 ? "只有一盞燈亮，帳篷的兩盞燈都要亮。" : NOT_CLOSED };
+      if (r.totalRatio < 0.9) return { pass: true, goals: [true, true], msg: "兩盞燈都亮了，而且很省電！你接的是「燈泡串聯」，共 1 條通路。燈比較暗，但是電池可以用比較久。" };
+      return { pass: false, goals: [true, false], tag: "選了燈泡並聯", msg: "兩盞燈都很亮，可是太耗電了（看看用電量），電池撐不到天亮。兩盞燈各走各的通路（燈泡並聯），用的電比較多。有沒有比較省電的接法？" };
+    }
+  },
+  {
     id: 5, tag: "推論", title: "一盞燈壞了，另一盞還要亮",
     client: "client_5", clientName: "阿姨",
     story: "我家走廊有兩盞燈。上次一盞燈壞掉，整條走廊都黑了，好危險！請幫我接成「一盞燈壞了，另一盞還會亮」。",
@@ -102,27 +153,12 @@ var LEVELS = [
     }
   },
   {
-    id: 6, tag: "省電", title: "讓電池撐到天亮",
-    client: "client_7", clientName: "露營的哥哥",
-    story: "今晚我要在山上露營，只帶了一個電池。帳篷的兩盞小燈都要亮，暗一點沒關係，可是一定要省電，電池才能撐到天亮！",
-    goals: ["兩盞燈都亮", "用電量要比「只接一盞燈」還少"],
-    comps: [{ id: "B1", type: "battery", x: 500, y: 460 }, { id: "L1", type: "bulb", x: 320, y: 200 }, { id: "L2", type: "bulb", x: 680, y: 200 }],
-    hint: "看看右下角的「用電量」。回想第 4 關：哪一種接法燈泡比較暗，卻比較省電？",
-    learn: "燈泡串聯時，兩盞燈共用 1 條通路，每盞燈比較暗，可是用的電比較少，電池可以用比較久。燈泡並聯比較亮，但是比較耗電。兩種接法各有用處，要看需要來選。",
-    compare: true,
-    check: function (r) {
-      if (!r.allLit) return { pass: false, goals: [false, false], tag: r.litCount === 1 ? "只亮一盞" : "沒有形成通路", msg: r.litCount === 1 ? "只有一盞燈亮，帳篷的兩盞燈都要亮。" : NOT_CLOSED };
-      if (r.totalRatio < 0.9) return { pass: true, goals: [true, true], msg: "兩盞燈都亮了，而且很省電！你接的是「燈泡串聯」，共 1 條通路。燈比較暗，但是電池可以用比較久。" };
-      return { pass: false, goals: [true, false], tag: "選了燈泡並聯", msg: "兩盞燈都很亮，可是太耗電了（看看用電量），電池撐不到天亮。兩盞燈各走各的通路（燈泡並聯），用的電比較多。有沒有比較省電的接法？" };
-    }
-  },
-  {
     id: 7, tag: "挑戰", title: "廣場的大路燈",
     client: "client_6", clientName: "鎮長",
     story: "今晚廣場要辦夜市！兩盞大路燈都要「非常亮」，而且就算一盞壞了，另一盞也要繼續亮。這裡有兩個電池，靠你了，小電工！",
     goals: ["兩盞燈都亮", "兩盞燈都「非常亮」", "一盞燈壞了，另一盞還會亮"],
     comps: [{ id: "B1", type: "battery", x: 350, y: 480 }, { id: "B2", type: "battery", x: 650, y: 480 }, { id: "L1", type: "bulb", x: 320, y: 190 }, { id: "L2", type: "bulb", x: 680, y: 190 }],
-    hint: "把前面學到的合起來：電池要怎麼接才更有力（第 2 關）？燈泡要怎麼接才不會一起熄滅（第 5 關）？",
+    hint: "把前面學到的合起來：電池要怎麼接才更有力（第 2 關）？燈泡要怎麼接才不會一起熄滅（第 7 關）？",
     learn: "電池串聯讓燈更亮，燈泡並聯讓每盞燈各有通路。先看清楚委託的條件，再決定電池和燈泡各要怎麼接。",
     breakTest: true,
     predict: {

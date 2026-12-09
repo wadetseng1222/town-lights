@@ -145,11 +145,14 @@ var Sim = (function () {
     if (bulbs.length === 2 && r.allLit && !r.short) r.topology = r.survive ? "parallel" : "series";
     // 兩個電池時：是否頂在一起（＋接＋ 或 －接－）
     var bats = comps.filter(function (c) { return c.type === "battery"; });
-    r.batOpposed = false;
+    r.batOpposed = false; r.batParallel = false; r.batCross = false;
     if (bats.length === 2) {
       var pp = connected(wires, bats[0].id + ":b", bats[1].id + ":b");
       var mm = connected(wires, bats[0].id + ":a", bats[1].id + ":a");
       r.batOpposed = (pp || mm) && !(pp && mm);
+      // ＋接＋而且－接－：電池並聯；一個的＋接另一個的－，而且另一端也這樣接：兩個電池互相短路
+      r.batParallel = pp && mm;
+      r.batCross = connected(wires, bats[0].id + ":b", bats[1].id + ":a") && connected(wires, bats[0].id + ":a", bats[1].id + ":b");
     }
     return r;
   }

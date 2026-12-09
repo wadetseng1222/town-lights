@@ -149,3 +149,10 @@ td.left { text-align: left; }
 .num-input { font: 700 44px sans-serif; width: 160px; text-align: center; border: 4px solid #1d2a44; border-radius: 16px; padding: 6px; margin: 8px 0; -webkit-user-select: text; user-select: text; }
 .check { display: flex; align-items: center; gap: 6px; font-weight: 700; }
 .check input { width: 22px; height: 22px; }
+
+/* 電池並聯關：電池上方的出力標示 */
+.bat-load { font-size: 24px; font-weight: 800; text-anchor: middle; paint-order: stroke; stroke: #fff; stroke-width: 7px; stroke-linejoin: round; pointer-events: none; }
+.bat-load.none { fill: #78909c; }
+.bat-load.easy { fill: #2e7d32; }
+.bat-load.normal { fill: #f57f17; }
+.bat-load.hard { fill: #c62828; }

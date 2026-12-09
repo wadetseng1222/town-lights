@@ -35,7 +35,8 @@
   }
   function stamp() { var d = new Date(), p = function (n) { return (n < 10 ? "0" : "") + n; }; return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes()); }
   function who() { return save.current ? save.current + " 號" : "訪客"; }
-  function unlocked(i) { return i === 0 || save.unlockAll || rec(LEVELS[i - 1].id).cleared; }
+  function unlocked(i) { return i === 0 || save.unlockAll || rec(LEVELS[i - 1].id).cleared || rec(LEVELS[i].id).cleared; }
+  function num(lv) { return LEVELS.indexOf(lv) + 1; } // 第幾關（依 LEVELS 的順序）
 
   /* ---------------- 共用 ---------------- */
   function show(id) {
@@ -74,7 +75,7 @@
       b.className = "lv-card" + (r.cleared ? " cleared" : "") + (open ? "" : " locked");
       b.innerHTML = '<img class="house" src="' + ASSETS[r.cleared ? "house_lit" : "house_dark"] + '" alt="">' +
         (open ? "" : '<img class="lock" src="' + ASSETS.lock + '" alt="上鎖">') +
-        '<span class="lv-tag">第 ' + lv.id + " 關・" + lv.tag + '</span><div class="lv-name">' + esc(lv.title) + "</div>" + starsHtml(r.stars);
+        '<span class="lv-tag">第 ' + num(lv) + " 關・" + lv.tag + '</span><div class="lv-name">' + esc(lv.title) + "</div>" + starsHtml(r.stars);
       b.onclick = function () {
         if (open) startLevel(i);
         else modal('<p class="msg">先完成前一關，這間房子的委託才會出現喔！</p><div class="btn-row"><button class="btn primary" id="m-ok">好</button></div>'), $("m-ok").onclick = closeModal;
@@ -102,7 +103,7 @@
   }
 
   /* ---------------- 匯出全部同學的成績 ---------------- */
-  var ERR_TAGS = ["短路", "沒有形成通路", "只亮一盞", "電池接反", "電池沒有串聯", "選了燈泡串聯", "選了燈泡並聯"];
+  var ERR_TAGS = ["短路", "沒有形成通路", "只亮一盞", "電池接反", "電池沒有串聯", "選了電池串聯", "只用一個電池", "選了燈泡串聯", "選了燈泡並聯"];
   // 有實際玩過（按過通電）的同學
   function playedKeys() {
     return Object.keys(save.students).filter(function (k) {
@@ -113,8 +114,8 @@
   function exportSheets() {
     var keys = playedKeys().sort(function (a, b) { return (parseInt(a, 10) || 999) - (parseInt(b, 10) || 999); });
     var head1 = ["座號", "過關數", "總星星數", "總通電次數", "總花費秒數", "預測答對題數", "預測總題數", "用提示次數"];
-    LEVELS.forEach(function (lv) { head1.push("第" + lv.id + "關星星"); });
-    LEVELS.forEach(function (lv) { head1.push("第" + lv.id + "關通電次數"); });
+    LEVELS.forEach(function (lv) { head1.push("第" + num(lv) + "關星星"); });
+    LEVELS.forEach(function (lv) { head1.push("第" + num(lv) + "關通電次數"); });
     var head2 = ["座號", "關卡", "關卡名稱", "是否過關", "星星", "通電次數", "花費秒數", "預測答對題數", "預測題數", "用提示次數", "過關時間"].concat(ERR_TAGS.map(function (t) { return "錯誤：" + t; }));
     var sum = [head1], detail = [head2];
     keys.forEach(function (k) {
@@ -124,12 +125,12 @@
         var sec = r.cleared ? Math.round(r.timeMs / 1000) : "";
         t[0] += r.cleared ? 1 : 0; t[1] += r.stars; t[2] += r.tries; t[3] += sec || 0; t[4] += r.predRight; t[5] += r.predTotal; t[6] += r.hints;
         stars.push(r.stars); tries.push(r.tries);
-        detail.push([id, lv.id, lv.title, r.cleared ? 1 : 0, r.stars, r.tries, sec, r.predRight, r.predTotal, r.hints, r.clearedAt || ""].concat(ERR_TAGS.map(function (e) { return r.errors[e] || 0; })));
+        detail.push([id, num(lv), lv.title, r.cleared ? 1 : 0, r.stars, r.tries, sec, r.predRight, r.predTotal, r.hints, r.clearedAt || ""].concat(ERR_TAGS.map(function (e) { return r.errors[e] || 0; })));
       });
       sum.push([id].concat(t, stars, tries));
     });
-    var note = [["欄位", "說明"], ["座號", "學生開始遊戲時輸入的號碼；「訪客」是沒有輸入座號時的紀錄"], ["是否過關", "1＝過關，0＝還沒過關"], ["星星", "0 到 3 顆；第 3 關要找到串聯、並聯兩種接法才有 3 顆"],
-      ["通電次數", "按「通電！」的次數，只算到第一次過關為止"], ["花費秒數", "從進入關卡到第一次過關的秒數；還沒過關是空白"], ["預測", "第 3、5、7 關通電前的預測題，只算到第一次過關為止"],
+    var note = [["欄位", "說明"], ["座號", "學生開始遊戲時輸入的號碼；「訪客」是沒有輸入座號時的紀錄"], ["是否過關", "1＝過關，0＝還沒過關"], ["星星", "0 到 3 顆；第 " + LEVELS.filter(function (lv) { return lv.id === 3; }).map(num)[0] + " 關要找到串聯、並聯兩種接法才有 3 顆"],
+      ["通電次數", "按「通電！」的次數，只算到第一次過關為止"], ["花費秒數", "從進入關卡到第一次過關的秒數；還沒過關是空白"], ["預測", "第 " + LEVELS.filter(function (lv) { return lv.predict; }).map(num).join("、") + " 關通電前的預測題，只算到第一次過關為止"],
       ["錯誤：…", "各種錯誤出現的次數，只算到第一次過關為止"], ["匯出時間", stamp()]];
     return [{ name: "總表", rows: sum, widths: head1.map(function (h) { return Math.max(8, h.length * 2 + 2); }) },
             { name: "各關明細", rows: detail, widths: head2.map(function (h, i) { return i === 2 ? 30 : i === 10 ? 18 : Math.max(8, h.length * 2 + 2); }) },
@@ -149,7 +150,7 @@
       var r = rec(lv.id);
       var errs = Object.keys(r.errors).map(function (k) { return esc(k) + " ×" + r.errors[k]; }).join("、") || "—";
       var t = r.cleared ? Math.floor(r.timeMs / 60000) + " 分 " + Math.round(r.timeMs % 60000 / 1000) + " 秒" : "—";
-      h += '<tr><td class="left">' + lv.id + "　" + esc(lv.title) + "</td><td>" + (r.cleared ? "✓" : "—") + "</td><td>" + (r.stars || "—") + "</td><td>" + (r.tries || "—") +
+      h += '<tr><td class="left">' + num(lv) + "　" + esc(lv.title) + "</td><td>" + (r.cleared ? "✓" : "—") + "</td><td>" + (r.stars || "—") + "</td><td>" + (r.tries || "—") +
         "</td><td>" + t + "</td><td>" + (r.predTotal ? r.predRight + " / " + r.predTotal : "—") + "</td><td>" + (r.hints || "—") + '</td><td class="left">' + errs + "</td></tr>";
     });
     $("rec-table").innerHTML = h;
@@ -174,7 +175,7 @@
       wires: [], undo: [], powered: false, result: null, broken: [], selected: null, pulse: false,
       t0: Date.now(), tries: 0, busy: false
     };
-    $("lv-title").textContent = "第 " + lv.id + " 關　" + lv.title;
+    $("lv-title").textContent = "第 " + num(lv) + " 關　" + lv.title;
     $("client-img").src = ASSETS[lv.client];
     $("client-name").textContent = lv.clientName;
     $("story").textContent = lv.story;
@@ -295,6 +296,14 @@
       if (lab) el("text", { "class": "term-label", x: p.x, y: p.y + 1 }, g).textContent = lab;
       el("circle", { "class": "term-hit", "data-term": t, cx: p.x, cy: p.y, r: 36 }, g);
     });
+    // 電池出力（電池並聯關）：通電後在每個電池下方標出它出了多少力
+    if (r && !r.short && cur.lv.batteryLoad) {
+      r.batteries.forEach(function (bt) {
+        var c = comp(bt.id), x = bt.I / Sim.I0;
+        var t = x < 0.08 ? ["沒有出力", "none"] : x < 0.75 ? ["輕鬆（出一半的力）", "easy"] : x < 1.5 ? ["正常出力", "normal"] : ["很吃力（用得很快）", "hard"];
+        el("text", { "class": "bat-load " + t[1], x: c.x, y: Math.min(590, c.y + TYPES.battery.h / 2 + 34) }, gt).textContent = t[0];
+      });
+    }
     // 用電量
     var ratio = r && !r.short ? r.totalRatio : r && r.short ? 8 : 0;
     $("meter-fill").style.width = Math.min(100, Math.sqrt(ratio / 8) * 100) + "%"; // 用開根號，讓小的用電量也看得出差別
@@ -434,7 +443,8 @@
     Sound.play(r.short ? "short" : r.litCount ? "light" : "power");
     if (r.short) {
       logError("短路");
-      feedback("warn", '<img class="warn-icon" src="' + ASSETS.warn_short + '" alt="">短路了！電沒有經過燈泡，就從電池的一端直接流回另一端，電線和電池會發燙，非常危險。真的電池千萬不可以這樣接！請拆掉那條電線。');
+      var sm = lv.shortMsg && lv.shortMsg(r);
+      feedback("warn", '<img class="warn-icon" src="' + ASSETS.warn_short + '" alt="">' + (sm ? esc(sm) : "短路了！電沒有經過燈泡，就從電池的一端直接流回另一端，電線和電池會發燙，非常危險。真的電池千萬不可以這樣接！請拆掉那條電線。"));
       return;
     }
     var predHtml = "";
@@ -465,7 +475,7 @@
       }
     }
     if (lv.breakTest && r.allLit) {
-      // 第 5 關：先亮起來，再讓其中一盞燈壞掉
+      // 推論關、挑戰關：先亮起來，再讓其中一盞燈壞掉
       cur.busy = true; $("btn-power").disabled = true;
       feedback("info", "兩盞燈都亮了。注意看……");
       setTimeout(function () {
@@ -498,6 +508,10 @@
     if (lv.compare) {
       var im = function (k) { return '<img src="' + ASSETS[k] + '" alt="">'; };
       h += '<div class="compare"><div><b>燈泡串聯</b>' + im("bulb_dim") + im("bulb_dim") + "<br>1 條通路<br>比較暗・比較省電</div><div><b>燈泡並聯</b>" + im("bulb_on") + im("bulb_on") + "<br>2 條通路<br>比較亮・比較耗電</div></div>";
+    }
+    if (lv.compareBat) {
+      var bi = function (k) { return '<img src="' + ASSETS[k] + '" alt="">'; };
+      h += '<div class="compare"><div><b>電池串聯</b>' + bi("bulb_bright") + "<br>＋接－<br>燈比較亮・電池用得快</div><div><b>電池並聯</b>" + bi("bulb_on") + "<br>＋接＋、－接－<br>亮度差不多・電池用得久</div></div>";
     }
     h += '<div class="learn"><b>學到了：</b>' + esc(lv.learn) + "</div>";
     if (other) h += '<p class="note">還有另一種接法也能讓兩盞燈都亮喔！兩種都找到，就能拿到 3 顆星。</p>';
