@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>幫小鎮點亮燈</title>
 <!-- 每次更新遊戲，把下面的 ?v= 日期改掉，學生的瀏覽器才會抓新檔案 -->
-<link rel="stylesheet" href="css/style.css?v=20261209">
+<link rel="stylesheet" href="css/style.css?v=20261215c">
 </head>
 <body>
 
@@ -21,6 +21,19 @@
       <button class="btn big primary" id="btn-start">開始遊戲</button>
       <button class="btn" id="btn-record">學習紀錄</button>
     </div>
+    <p class="note">版本 v1.3</p>
+  </div>
+</section>
+
+<!-- ========== 前導說明（第一次遊玩） ========== -->
+<section id="s-intro" class="screen town" hidden>
+  <div class="intro-box">
+    <img class="intro-img" data-asset="master" alt="老師傅">
+    <div class="intro-talk">
+      <div class="intro-head"><b>老師傅</b><button class="btn tiny" id="btn-intro-speak">聽老師傅說</button></div>
+      <p id="intro-text"></p>
+      <div class="btn-row" id="intro-btns"></div>
+    </div>
   </div>
 </section>
 
@@ -31,7 +44,7 @@
     <h2 id="map-title">小鎮地圖</h2>
     <button class="btn small" id="btn-map-record">學習紀錄</button>
   </header>
-  <p class="map-tip">選一間房子，接受委託。過關後，房子的燈就會亮起來！</p>
+  <p class="map-tip">選一間房子，接受委託。過關後，房子的燈就會亮起來！　<button class="btn tiny" id="btn-tutorial">操作教學</button></p>
   <div id="map-grid" class="map-grid"></div>
 </section>
 
@@ -52,7 +65,7 @@
         </div>
       </div>
       <p id="story" class="bubble"></p>
-      <h3>過關條件</h3>
+      <h3 id="goals-title">過關條件</h3>
       <ul id="goals" class="goals"></ul>
       <div id="feedback" class="feedback info"></div>
     </aside>
@@ -65,14 +78,16 @@
         <g id="g-terms"></g>
         <g id="g-top"></g>
       </svg>
-      <div class="toolbar">
+      <div id="ask" class="ask" hidden></div>
+      <div class="toolbar" id="toolbar">
         <button class="btn primary" id="btn-power">通電！</button>
         <button class="btn" id="btn-undo">復原</button>
         <button class="btn" id="btn-clear">全部拆掉</button>
+        <button class="btn" id="btn-skip">跳過教學</button>
         <button class="btn" id="btn-mute">音效：開</button>
         <div class="meter"><span>用電量</span><div class="meterbar"><i id="meter-fill"></i><b class="tick" title="只接一盞燈的用電量"></b></div><small>｜＝只接一盞燈</small></div>
       </div>
-      <p class="howto">接電線：先點一個圓形接點，再點另一個接點（也可以直接拖曳）。拆電線：點一下電線。零件可以拖著移動。<br>電池：點一下可以調轉方向；把兩個電池的頭尾靠在一起，就會直接相接。</p>
+      <p class="howto" id="howto">接電線：先點一個圓形接點，再點另一個接點（也可以直接拖曳）。拆電線：點一下電線。零件可以拖著移動。<br>電池：點一下可以調轉方向；把兩個電池的頭尾靠在一起，就會直接相接。</p>
     </main>
   </div>
 </section>
@@ -109,7 +124,8 @@
       <b>你學到了：</b>
       <ul>
         <li>電要繞成完整的一圈（通路），燈泡才會亮。</li>
-        <li>電池串聯，燈泡比較亮。</li>
+        <li>電池串聯：燈泡比較亮，但是電池用得比較快。</li>
+        <li>電池並聯：每個電池各有通路，燈泡的亮度差不多，但是電池可以用比較久。</li>
         <li>燈泡串聯：1 條通路，燈泡比較暗，但是比較省電；一個壞了，全部不亮。</li>
         <li>燈泡並聯：每個燈泡各有通路，燈泡比較亮，但是比較耗電；一個壞了，其他還會亮。</li>
       </ul>
@@ -125,11 +141,12 @@
 <!-- ========== 彈出視窗 ========== -->
 <div id="modal" class="modal" hidden><div id="modal-box" class="modal-box"></div></div>
 
-<script src="js/assets.js?v=20261209"></script>
-<script src="js/sound.js?v=20261209"></script>
-<script src="js/export.js?v=20261209"></script>
-<script src="js/sim.js?v=20261209"></script>
-<script src="js/levels.js?v=20261209"></script>
-<script src="js/game.js?v=20261209"></script>
+<script src="js/assets.js?v=20261215c"></script>
+<script src="js/sound.js?v=20261215c"></script>
+<script src="js/export.js?v=20261215c"></script>
+<script src="js/sim.js?v=20261215c"></script>
+<script src="js/levels.js?v=20261215c"></script>
+<script src="js/tutorial.js?v=20261215c"></script>
+<script src="js/game.js?v=20261215c"></script>
 </body>
 </html>

@@ -22,6 +22,7 @@ var ASSETS = {
 
   // 角色
   electrician: "assets/electrician.svg",  // 主角小電工（200×240）
+  master:      "assets/master.svg",       // 老師傅：前導說明與操作教學（120×120）
   client_1:    "assets/client_1.svg",     // 第 1 關委託人：麵包店阿姨（120×120）
   client_2:    "assets/client_2.svg",     // 第 2 關委託人：書店老闆
   client_3:    "assets/client_3.svg",     // 第 3 關委託人：小妹妹

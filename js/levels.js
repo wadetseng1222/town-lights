@@ -5,6 +5,8 @@
    hint    按「提示」時顯示     learn   過關後的「學到了」
    comps   這一關的零件與一開始的位置（工作檯大小是 1000×600）
    順序    陣列的順序就是關卡順序（第幾關）；id 只是存檔用的代號，不要改
+   predict 通電前的預測題（顯示在工作檯下方，學生看得到自己接的電路）
+   after   過關後的延伸演出：先預測，再看結果。type 是 "loosenBattery"（一個電池的電線鬆脫）或 "seriesDemo"（換成燈泡串聯，再弄壞一盞燈）；ok 標示正確答案
    check   判斷有沒有過關：r 是通電後的結果
            回傳 { pass:是否過關, goals:[每個條件是否達成], msg:說明文字, tag:錯誤類型（寫進學習紀錄） }
    ============================================================ */
@@ -32,6 +34,16 @@ var LEVELS = [
     comps: [{ id: "B1", type: "battery", x: 260, y: 440 }, { id: "B2", type: "battery", x: 560, y: 440 }, { id: "L1", type: "bulb", x: 410, y: 190 }],
     hint: "把兩個電池「一個接一個」排成一排：前一個電池的＋，接到下一個電池的－。可以用電線接，也可以把兩個電池的頭尾直接靠在一起。點一下電池，可以調轉方向。",
     learn: "兩個電池的正極（＋）接負極（－），一個接一個連起來，叫做「電池串聯」。電池串聯時，燈泡比只用一個電池更亮。",
+    predict: {
+      q: "通電之前先猜猜看：和只用一個電池比起來，你接的燈泡會怎樣？",
+      when: function (r) { return !r.short && (r.allLit || r.batOpposed); },
+      options: [
+        { label: "比較亮", test: function (r) { return r.bulbs[0].level === 3; } },
+        { label: "一樣亮", test: function (r) { return r.bulbs[0].level === 2; } },
+        { label: "比較暗", test: function (r) { return r.bulbs[0].level === 1; } },
+        { label: "不會亮", test: function (r) { return r.bulbs[0].level === 0; } }
+      ]
+    },
     check: function (r) {
       var lv = r.bulbs[0].level;
       if (lv === 3) return { pass: true, goals: [true], msg: "燈泡變得非常亮！你把兩個電池「串聯」起來了。" };
@@ -73,6 +85,15 @@ var LEVELS = [
     hint: "回想上一關的兩種接法。哪一種接法，每個燈泡都有自己的一條通路？",
     learn: "燈泡並聯時，每個燈泡都和只接一個燈泡時一樣亮；燈泡串聯時，每個燈泡都變暗，但是比較省電。注意：電池是「串聯」比較亮，燈泡卻是「並聯」比較亮，兩個不一樣喔！",
     compare: true,
+    predict: {
+      q: "通電之前先猜猜看：和只接一盞燈比起來，你接的每盞燈會怎樣？",
+      when: function (r) { return !r.short && r.allLit; },
+      options: [
+        { label: "比較亮", test: function (r) { return r.minLevel === 3; } },
+        { label: "一樣亮", test: function (r) { return r.minLevel === 2; } },
+        { label: "比較暗", test: function (r) { return r.minLevel === 1; } }
+      ]
+    },
     check: function (r) {
       if (!r.allLit) return { pass: false, goals: [false, false], tag: r.litCount === 1 ? "只亮一盞" : "沒有形成通路", msg: r.litCount === 1 ? "只有一盞燈亮，老爺爺要兩盞都亮。" : NOT_CLOSED };
       if (r.minLevel >= 2) return { pass: true, goals: [true, true], msg: "兩盞燈都很亮！你接的是「燈泡並聯」，共 2 條通路。" };
@@ -86,9 +107,17 @@ var LEVELS = [
     goals: ["燈泡和平常一樣亮（不要太亮）", "電池要撐得比「只用一個電池」還久"],
     comps: [{ id: "B1", type: "battery", x: 380, y: 350 }, { id: "B2", type: "battery", x: 380, y: 490 }, { id: "L1", type: "bulb", x: 720, y: 220 }],
     hint: "通電後看看電池下方的字：每個電池出了多少力？兩個電池要怎麼接，才能「一起分擔」，而不是「一起用力推」？試試把兩個電池的＋接＋、－接－。",
-    learn: "兩個電池的正極接正極、負極接負極，叫做「電池並聯」。電池並聯時，每個電池各有一條通路，兩個電池都在出力；燈泡和只用一個電池差不多亮，但是兩個電池一起分擔，可以用比較久。電池串聯：燈比較亮，電池用得比較快；電池並聯：燈的亮度差不多，電池用得比較久。",
+    learn: "＋接＋、－接－，叫做「電池並聯」。每個電池各有一條通路，燈的亮度差不多，但是電池可以用比較久。",
     batteryLoad: true,
     compareBat: true,
+    after: {
+      type: "loosenBattery",
+      intro: "看看移動的小圓點，兩個電池各有一條通路。如果其中一個電池的電線鬆脫了，會怎樣呢？",
+      btn: "試試看",
+      q: "先猜猜看：一個電池的電線鬆脫了，燈泡會怎樣？",
+      options: [{ label: "不會亮" }, { label: "變得非常暗" }, { label: "還會亮", ok: true }],
+      msg: "燈泡還會亮！一條通路斷了，另一個電池的通路仍然完整。不過只剩一個電池出力，就沒辦法撐那麼久了。"
+    },
     predict: {
       q: "通電之前先猜猜看：和只用一個電池比起來，你接的燈泡會怎樣？",
       when: function (r) { return !r.short && r.allLit; },
@@ -106,7 +135,7 @@ var LEVELS = [
       var load = r.batteries.map(function (b) { return b.I / Sim.I0; });
       var working = load.filter(function (x) { return x > 0.08; }).length;
       var g1 = lv === 2, g2 = r.allLit && working === 2 && Math.max.apply(null, load) < 0.75;
-      if (g1 && g2) return { pass: true, goals: [true, true], msg: "燈和平常一樣亮，而且兩個電池一起分擔，每個電池只要出一半的力，可以撐得比較久！你接的是「電池並聯」：＋接＋、－接－。看看移動的小圓點：兩個電池各有一條通路，一起把電送到燈泡。" };
+      if (g1 && g2) return { pass: true, goals: [true, true], msg: "燈和平常一樣亮，兩個電池一起分擔，可以撐得比較久！你接的是「電池並聯」，兩個電池各有一條通路。" };
       if (lv === 0 && r.batOpposed) return { pass: false, goals: [false, false], tag: "電池接反", msg: "燈沒有亮。兩個電池頂在一起了，電流不出來。檢查一下電池的＋、－！" };
       if (lv === 0) return { pass: false, goals: [false, false], tag: "沒有形成通路", msg: NOT_CLOSED };
       if (lv === 3) return { pass: false, goals: [false, false], tag: "選了電池串聯", msg: "燈太亮了！兩個電池一個接一個（電池串聯），一起用力把電推出去，燈很亮，可是每個電池都很吃力，很快就沒電了。有沒有讓兩個電池「一起分擔」的接法？" };
@@ -138,6 +167,14 @@ var LEVELS = [
     hint: "燈泡壞掉，就像那裡的電線斷開一樣。如果兩盞燈在同一條通路上，會怎樣？如果各有各的通路呢？",
     learn: "燈泡串聯只有 1 條通路，一個燈泡壞了，通路斷開，全部都不亮。燈泡並聯有 2 條通路，一個燈泡壞了，另一條通路還是通的，另一個燈泡繼續亮。家裡的電燈就是並聯的。",
     breakTest: true,
+    after: {
+      type: "seriesDemo",
+      intro: "燈泡並聯時，一盞壞了，另一盞還會亮。如果換成「一個接一個」的燈泡串聯呢？",
+      btn: "換成串聯看看",
+      q: "先猜猜看：兩盞燈一個接一個，其中一盞壞了，另一盞會怎樣？",
+      options: [{ label: "繼續亮" }, { label: "變暗但還會亮" }, { label: "也會熄滅", ok: true }],
+      msg: "兩盞燈都不亮了！燈泡串聯只有 1 條通路，一盞燈壞了，整條通路就斷開。"
+    },
     predict: {
       q: "等一下會有一盞燈壞掉。猜猜看：你接的電路，另一盞燈會怎樣？",
       when: function (r) { return !r.short && r.allLit; },
