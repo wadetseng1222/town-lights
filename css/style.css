@@ -85,6 +85,9 @@ img { -webkit-user-drag: none; }
 .feedback.warn { background: #fff3e0; border-color: #ef6c00; }
 .feedback img.warn-icon { width: 46px; float: left; margin: 2px 10px 0 0; }
 .feedback .pred { display: block; margin-top: 6px; font-weight: 700; }
+.right { color: #2e7d32; }
+.wrong { color: #c62828; }
+.key { color: #1565c0; font-size: 1.12em; font-weight: 800; }
 .legend { display: block; margin-top: 6px; font-size: 15px; }
 
 .boardwrap { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
@@ -119,9 +122,9 @@ img { -webkit-user-drag: none; }
 .wire-in.hot { stroke: #ff5252; animation: hot .25s linear infinite alternate; }
 @keyframes hot { from { stroke: #ff5252; } to { stroke: #ffca28; } }
 .rubber { stroke: #ffca28; stroke-width: 7; stroke-linecap: round; stroke-dasharray: 4 14; pointer-events: none; }
-.flow { stroke-width: 10; stroke-linecap: round; stroke-dasharray: 1 23; fill: none; pointer-events: none; animation: flow .7s linear infinite; }
-@keyframes flow { to { stroke-dashoffset: -24; } }
-.flow-bg { stroke: #1d2a44; stroke-width: 15; stroke-linecap: round; stroke-dasharray: 1 23; fill: none; pointer-events: none; animation: flow .7s linear infinite; }
+.flow { stroke-width: 10; stroke-linecap: round; stroke-dasharray: 1 35; fill: none; pointer-events: none; animation: flow .7s linear infinite; }
+@keyframes flow { to { stroke-dashoffset: -36; } }
+.flow-bg { stroke: #1d2a44; stroke-width: 15; stroke-linecap: round; stroke-dasharray: 1 35; fill: none; pointer-events: none; animation: flow .7s linear infinite; }
 
 /* ---------- 彈出視窗 ---------- */
 .modal { position: fixed; inset: 0; background: rgba(10, 19, 48, .72); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 10; }
@@ -159,9 +162,11 @@ td.left { text-align: left; }
 /* 工作檯下方的提問列（預測題、看結果） */
 .ask { background: #fff8e1; border: 3px solid #1d2a44; border-radius: 16px; padding: 10px 14px; margin-top: 10px; text-align: center; }
 .ask .msg { font-weight: 700; margin: 0 0 10px; }
+.ask-master { display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 4px; color: #e65100; }
+.ask-master img { width: 48px; height: 48px; border-radius: 50%; border: 3px solid #1d2a44; }
 .ask-options { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
 .ask[hidden], .toolbar[hidden], .howto[hidden] { display: none; }
-.loose-label { font-size: 24px; font-weight: 800; text-anchor: end; fill: #c62828; paint-order: stroke; stroke: #fff; stroke-width: 7px; stroke-linejoin: round; pointer-events: none; }
+.loose-label { font-size: 24px; font-weight: 800; text-anchor: middle; fill: #c62828; paint-order: stroke; stroke: #fff; stroke-width: 7px; stroke-linejoin: round; pointer-events: none; }
 
 /* 前導說明（老師傅） */
 .intro-box { margin: auto; display: flex; align-items: center; gap: 26px; width: min(94vw, 820px); padding: 20px 0; }
@@ -171,6 +176,53 @@ td.left { text-align: left; }
 .intro-head { display: flex; justify-content: space-between; align-items: center; font-size: 20px; }
 #intro-text { font-size: 22px; line-height: 1.6; min-height: 5em; margin: 12px 0; }
 @media (max-width: 640px) { .intro-box { flex-direction: column; } .intro-talk { width: 100%; } .intro-talk::before { display: none; } }
+
+.master-say { display: flex; gap: 12px; align-items: flex-start; }
+.master-say img { width: 64px; height: 64px; flex: none; }
+.master-say p { margin: 8px 0 0; }
+
+/* 工作檯中央：老師傅說 */
+.boardwrap { position: relative; }
+.say { position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center; padding: 10px; border-radius: 18px; background: rgba(10, 19, 48, .35); }
+.say[hidden] { display: none; }
+.say-box { display: flex; align-items: center; gap: 16px; width: min(100%, 600px); max-height: 100%; overflow-y: auto; background: #fff8e1; color: #1d2a44; border: 4px solid #1d2a44; border-radius: 22px; padding: 14px 18px; box-shadow: 0 8px 24px rgba(0, 0, 0, .35); }
+.say-box > img { width: 92px; flex: none; }
+.say-talk { flex: 1; }
+#say-text { font-size: 18px; line-height: 1.6; margin: 8px 0 12px; }
+
+#say-text .pred { display: block; margin-top: 8px; font-weight: 700; }
+#say-text .warn-icon { width: 44px; height: 44px; float: left; margin: 0 10px 4px 0; }
+
+/* 委託卡片：進入關卡時在中央，按「開始委託」後移到左邊 */
+.brief { position: fixed; left: 0; right: 0; bottom: 0; z-index: 7; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0, 0, 0, .7); transition: background .6s; }
+.brief[hidden] { display: none; }
+.brief.leaving { background: rgba(0, 0, 0, 0); }
+.brief-card { width: min(100%, 560px); max-height: 100%; overflow-y: auto; background: #fff8e1; color: #1d2a44; border: 4px solid #1d2a44; border-radius: 24px; padding: 20px 26px; box-shadow: 0 8px 24px rgba(0, 0, 0, .35); }
+.brief-head { display: flex; align-items: center; gap: 16px; }
+.brief-head img { width: 104px; height: 104px; flex: none; }
+.brief-head h3 { font-size: 26px; color: #e65100; }
+#brief-text { font-size: 22px; line-height: 1.65; margin: 14px 0 18px; }
+.briefing #client-row, .briefing #story { visibility: hidden; }
+
+/* 畫面介紹：周圍變暗，只照亮一個區域 */
+.tour { position: fixed; inset: 0; z-index: 8; overflow: hidden; }
+.tour[hidden], .tour [hidden] { display: none; }
+#tour-hole { position: absolute; border-radius: 16px; border: 4px solid #ffca28; box-shadow: 0 0 0 9999px rgba(0, 0, 0, .7); }
+#tour-box { position: absolute; }
+#tour-text { font-size: 18px; line-height: 1.6; margin: 8px 0 12px; }
+
+/* 老師傅頒發獎牌 */
+#s-finish [hidden] { display: none; }
+.fin-text { font-size: 20px; line-height: 1.6; margin: 10px 0; }
+.fin-award { margin: auto; width: min(94vw, 760px); padding: 12px 0; text-align: center; }
+.fin-hero { position: relative; display: inline-block; height: clamp(170px, 36vh, 300px); aspect-ratio: 200 / 240; }
+.fin-hero > img { width: 100%; height: 100%; }
+.fin-hero > .fin-medal { position: absolute; left: 31%; top: 49%; width: 38%; height: auto; animation: medal .7s cubic-bezier(.3, 1.6, .5, 1) both; }
+@keyframes medal { from { transform: translateY(-90px) scale(2.4); opacity: 0; } to { transform: none; opacity: 1; } }
+.fin-cert { width: fit-content; margin: 4px auto 14px; background: #ffca28; color: #1d2a44; border: 4px solid #1d2a44; border-radius: 999px; padding: 4px 26px; font-size: 28px; font-weight: 800; }
+.fin-cert span { margin-right: 12px; }
+.fin-say { display: flex; align-items: center; gap: 22px; text-align: left; }
+.fin-say > img { width: 110px; flex: none; }
 
 /* 操作教學 */
 #btn-skip { display: none; }

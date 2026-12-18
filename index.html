@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>幫小鎮點亮燈</title>
 <!-- 每次更新遊戲，把下面的 ?v= 日期改掉，學生的瀏覽器才會抓新檔案 -->
-<link rel="stylesheet" href="css/style.css?v=20261215c">
+<link rel="stylesheet" href="css/style.css?v=20261218n">
 </head>
 <body>
 
@@ -21,7 +21,7 @@
       <button class="btn big primary" id="btn-start">開始遊戲</button>
       <button class="btn" id="btn-record">學習紀錄</button>
     </div>
-    <p class="note">版本 v1.3</p>
+    <p class="note">版本 v1.4</p>
   </div>
 </section>
 
@@ -57,7 +57,7 @@
   </header>
   <div class="play">
     <aside class="panel">
-      <div class="client">
+      <div class="client" id="client-row">
         <img id="client-img" alt="委託人">
         <div class="client-side">
           <b id="client-name"></b>
@@ -79,6 +79,7 @@
         <g id="g-top"></g>
       </svg>
       <div id="ask" class="ask" hidden></div>
+      <div id="say" class="say" hidden></div>
       <div class="toolbar" id="toolbar">
         <button class="btn primary" id="btn-power">通電！</button>
         <button class="btn" id="btn-undo">復原</button>
@@ -89,6 +90,26 @@
       </div>
       <p class="howto" id="howto">接電線：先點一個圓形接點，再點另一個接點（也可以直接拖曳）。拆電線：點一下電線。零件可以拖著移動。<br>電池：點一下可以調轉方向；把兩個電池的頭尾靠在一起，就會直接相接。</p>
     </main>
+  </div>
+  <!-- 進入關卡時，中央的委託卡片 -->
+  <div id="brief" class="brief" hidden>
+    <div id="brief-card" class="brief-card">
+      <div class="brief-head"><img id="brief-img" alt="委託人"><h3 id="brief-name"></h3></div>
+      <p id="brief-text"></p>
+      <div class="btn-row"><button class="btn" id="brief-speak">聽委託</button><button class="btn primary" id="brief-go">開始委託</button></div>
+    </div>
+  </div>
+  <!-- 操作教學一開始的畫面介紹 -->
+  <div id="tour" class="tour" hidden>
+    <div id="tour-hole"></div>
+    <div id="tour-box" class="say-box">
+      <img data-asset="master" alt="老師傅">
+      <div class="say-talk">
+        <div class="intro-head"><b id="tour-name"></b><button class="btn tiny" id="tour-speak">聽老師傅說</button></div>
+        <p id="tour-text"></p>
+        <div class="btn-row"><button class="btn" id="tour-prev">上一個</button><button class="btn primary" id="tour-next"></button></div>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -116,10 +137,29 @@
 
 <!-- ========== 全部過關 ========== -->
 <section id="s-finish" class="screen town" hidden>
-  <div class="title-box">
-    <img class="hero" data-asset="badge" alt="徽章">
+  <div class="intro-box" id="fin-before">
+    <img class="intro-img" data-asset="master" alt="老師傅">
+    <div class="intro-talk">
+      <div class="intro-head"><b>老師傅</b><button class="btn tiny" id="btn-fin-speak1">聽老師傅說</button></div>
+      <p class="fin-text" id="fin-before-text"></p>
+      <div class="btn-row"><button class="btn primary" id="btn-medal">領取獎牌</button></div>
+    </div>
+  </div>
+  <div class="fin-award" id="fin-after" hidden>
+    <div class="fin-hero"><img data-asset="electrician" alt="小電工"><img class="fin-medal" data-asset="badge" alt="獎牌"></div>
+    <div class="fin-cert"><span id="fin-name"></span>合格小電工</div>
+    <div class="fin-say">
+      <img data-asset="master" alt="老師傅">
+      <div class="intro-talk">
+        <div class="intro-head"><b>老師傅</b><button class="btn tiny" id="btn-fin-speak2">聽老師傅說</button></div>
+        <p class="fin-text" id="fin-after-text"></p>
+        <div class="btn-row"><button class="btn primary" id="btn-fin-learn">看看我學到了什麼</button></div>
+      </div>
+    </div>
+  </div>
+  <div class="title-box" id="fin-learn" hidden>
+    <img class="hero" data-asset="badge" alt="獎牌">
     <h1>小鎮亮起來了！</h1>
-    <p class="intro">你完成了所有委託，成為小鎮認證的小電工。</p>
     <div class="card learned">
       <b>你學到了：</b>
       <ul>
@@ -141,12 +181,12 @@
 <!-- ========== 彈出視窗 ========== -->
 <div id="modal" class="modal" hidden><div id="modal-box" class="modal-box"></div></div>
 
-<script src="js/assets.js?v=20261215c"></script>
-<script src="js/sound.js?v=20261215c"></script>
-<script src="js/export.js?v=20261215c"></script>
-<script src="js/sim.js?v=20261215c"></script>
-<script src="js/levels.js?v=20261215c"></script>
-<script src="js/tutorial.js?v=20261215c"></script>
-<script src="js/game.js?v=20261215c"></script>
+<script src="js/assets.js?v=20261218n"></script>
+<script src="js/sound.js?v=20261218n"></script>
+<script src="js/export.js?v=20261218n"></script>
+<script src="js/sim.js?v=20261218n"></script>
+<script src="js/levels.js?v=20261218n"></script>
+<script src="js/tutorial.js?v=20261218n"></script>
+<script src="js/game.js?v=20261218n"></script>
 </body>
 </html>

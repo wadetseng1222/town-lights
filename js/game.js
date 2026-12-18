@@ -13,6 +13,8 @@
     bulb:    { w: 150, h: 178,  a: [-68, 60], b: [68, 60],  la: "",   lb: "" }
   };
   var BULB_IMG = ["bulb_off", "bulb_dim", "bulb_on", "bulb_bright"];
+  var FLOW_SEC = 0.7; // 一個電池接一個燈泡時，小圓點前進一格要幾秒；電流越大，秒數越短（跑越快）
+  var FLOW_CONTRAST = 1.5; // 快慢的對比：1＝和電流成正比；數字越大，快慢差別越明顯（1.5 時，電流 2 倍約快 2.7 倍）
   var FLOW_COLORS = ["#ffee58", "#4dd0e1", "#f48fb1", "#aed581"];
 
   /* ---------------- 存檔 ---------------- */
@@ -42,6 +44,8 @@
   function show(id) {
     ["s-title", "s-intro", "s-map", "s-play", "s-record", "s-finish"].forEach(function (s) { $(s).hidden = s !== id; });
     window.scrollTo(0, 0);
+    closeSay(); closeBrief();
+    $("tour").hidden = true; window.onresize = window.onscroll = null;
     if (window.speechSynthesis) window.speechSynthesis.cancel();
   }
   function el(tag, attrs, parent) {
@@ -51,15 +55,20 @@
     return e;
   }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function rich(s) { return esc(s).replace(/\*([^*]+)\*/g, '<b class="key">$1</b>'); } // *關鍵詞* 變成藍色粗體
   function starsHtml(n) {
     var h = '<div class="stars">';
     for (var i = 1; i <= 3; i++) h += '<img src="' + ASSETS[i <= n ? "star_on" : "star_off"] + '" alt="">';
     return h + "</div>";
   }
+  // 語音讀不出「－」，所以朗讀時把符號換成「正極、負極」（畫面上的文字不變）
+  function toSpeech(text) {
+    return text.replace(/正極（＋）/g, "正極").replace(/負極（－）/g, "負極").replace(/＋/g, "正極").replace(/－/g, "負極");
+  }
   function speak(text) {
     if (!window.speechSynthesis) return;
     window.speechSynthesis.cancel();
-    var u = new SpeechSynthesisUtterance(text);
+    var u = new SpeechSynthesisUtterance(toSpeech(text));
     u.lang = "zh-TW"; u.rate = 0.9;
     window.speechSynthesis.speak(u);
   }
@@ -128,6 +137,49 @@
     feedback("info", "");
     tutShow();
     render();
+    showTour(0);
+  }
+  // 畫面介紹：遮住其他地方，只照亮委託區、說明區，老師傅在旁邊說明
+  function showTour(p) {
+    var t = TOUR[p], last = p === TOUR.length - 1, lv = LEVELS[0];
+    stopSpeak();
+    if (p === 0) { // 先放上第 1 關的委託當例子，介紹完再換回教學內容
+      $("client-img").src = ASSETS[lv.client]; $("client-name").textContent = lv.clientName;
+      $("story").innerHTML = rich(lv.story); $("btn-speak").textContent = "聽委託";
+      $("goals-title").textContent = "過關條件";
+      $("goals").innerHTML = lv.goals.map(function (g) { return "<li><i></i><span>" + esc(g) + "</span></li>"; }).join("");
+      feedback("info", "用電線把零件接起來，再按「通電！」試試看。");
+    }
+    $("tour-name").textContent = "老師傅說：這裡是" + t.name;
+    $("tour-text").textContent = t.text;
+    $("tour-prev").hidden = p === 0;
+    $("tour-next").textContent = last ? "知道了，開始練習" : "下一個";
+    $("tour-speak").onclick = function () { speak(t.text); };
+    $("tour-prev").onclick = function () { showTour(p - 1); };
+    $("tour-next").onclick = function () { if (last) endTour(); else showTour(p + 1); };
+    $("tour").hidden = false;
+    $(t.area[0]).scrollIntoView({ block: "nearest" });
+    placeTour(t);
+    window.onresize = window.onscroll = function () { placeTour(t); };
+  }
+  function placeTour(t) { // 亮框對準區域；說明放在右邊，右邊放不下（直式平板）就放下面
+    var x1 = 1e9, y1 = 1e9, x2 = 0, y2 = 0, W = window.innerWidth, H = window.innerHeight, box = $("tour-box");
+    t.area.forEach(function (id) { var r = $(id).getBoundingClientRect(); x1 = Math.min(x1, r.left); y1 = Math.min(y1, r.top); x2 = Math.max(x2, r.right); y2 = Math.max(y2, r.bottom); });
+    x1 -= 8; y1 -= 8; x2 += 8; y2 += 8;
+    var hole = $("tour-hole").style;
+    hole.left = x1 + "px"; hole.top = y1 + "px"; hole.width = x2 - x1 + "px"; hole.height = y2 - y1 + "px";
+    var side = W - x2 >= 400;
+    box.style.width = Math.min(520, side ? W - x2 - 50 : W - 32) + "px";
+    var w = box.offsetWidth, h = box.offsetHeight;
+    box.style.left = (side ? x2 + 26 : Math.max(16, (W - w) / 2)) + "px";
+    box.style.top = Math.max(12, Math.min(H - h - 12, side ? (y1 + y2 - h) / 2 : y2 + 24)) + "px";
+  }
+  function endTour() {
+    $("tour").hidden = true; window.onresize = window.onscroll = null; stopSpeak();
+    $("client-img").src = ASSETS[TUTORIAL.client]; $("client-name").textContent = TUTORIAL.clientName;
+    $("btn-speak").textContent = "聽老師傅說";
+    feedback("info", "");
+    tutShow();
   }
   function tutNow() { return cur && cur.tut != null ? TUTORIAL.steps[cur.tut] : null; }
   // 教學中，目前這一步是否允許做某個動作（不在教學中：一律允許）
@@ -252,21 +304,53 @@
     $("btn-hint").classList.remove("glow"); $("btn-power").classList.remove("glow"); $("btn-power").disabled = false;
     $("client-img").src = ASSETS[lv.client];
     $("client-name").textContent = lv.clientName;
-    $("story").textContent = lv.story || "";
+    $("story").innerHTML = rich(lv.story || "");
     hideAsk();
     renderGoals(null);
     feedback("info", "用電線把零件接起來，再按「通電！」試試看。");
     buildComps();
     render();
     show("s-play");
+    if (i >= 0) showBrief(lv);
   }
+
+  /* ---------------- 委託卡片：進入關卡時先在中央看委託，按「開始委託」後移到左邊 ---------------- */
+  function showBrief(lv) {
+    var b = $("brief"), card = $("brief-card");
+    $("brief-img").src = ASSETS[lv.client];
+    $("brief-name").textContent = lv.clientName + "的委託";
+    $("brief-text").innerHTML = rich(lv.story);
+    $("brief-speak").onclick = function () { speak($("brief-text").textContent); };
+    $("brief-go").disabled = false;
+    $("brief-go").onclick = function () { startBrief(card); };
+    b.style.top = $("lv-title").parentNode.getBoundingClientRect().bottom + "px"; // 上方標題列不遮，隨時可以回地圖
+    b.classList.remove("leaving"); b.hidden = false;
+    $("btn-hint").disabled = true;
+    $("s-play").classList.add("briefing"); // 左邊的委託先藏起來，等卡片移過去才出現
+  }
+  function startBrief(card) {
+    var my = seq, to = null;
+    stopSpeak(); $("brief-go").disabled = true;
+    $("client-row").scrollIntoView({ block: "nearest" });
+    function done() {
+      if (my !== seq) return; // 已經離開這一關
+      closeBrief();
+    }
+    if (!card.animate || (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)) { done(); return; }
+    var c = card.getBoundingClientRect(), p = $("client-row").getBoundingClientRect(), q = $("story").getBoundingClientRect();
+    to = { x: (p.left + p.right) / 2 - (c.left + c.right) / 2, y: (p.top + q.bottom) / 2 - (c.top + c.bottom) / 2, s: Math.min(p.width / c.width, (q.bottom - p.top) / c.height) };
+    $("brief").classList.add("leaving");
+    card.animate([{ transform: "none", opacity: 1 }, { transform: "translate(" + to.x + "px," + to.y + "px) scale(" + to.s + ")", opacity: 0.85 }], { duration: 700, easing: "ease-in-out", fill: "none" });
+    setTimeout(done, 680);
+  }
+  function closeBrief() { $("brief").hidden = true; $("btn-hint").disabled = false; $("s-play").classList.remove("briefing"); }
 
   /* ---------------- 工作檯下方的提問列 ----------------
      預測題和「看結果」都放在這裡，不會蓋住工作檯，學生可以看著電路想。
      顯示時會暫時收起按鈕列，並鎖住工作檯（cur.busy）。 */
-  function showAsk(text, options, onPick) {
+  function showAsk(text, options, onPick, master) { // master：由老師傅說話時的標題（例如「老師傅考考你」）
     cur.busy = true;
-    $("ask").innerHTML = '<p class="msg">' + esc(text) + '</p><div class="ask-options">' +
+    $("ask").innerHTML = (master ? '<div class="ask-master"><img src="' + ASSETS.master + '" alt=""><b>' + esc(master) + "</b></div>" : "") + '<p class="msg">' + esc(text) + '</p><div class="ask-options">' +
       options.map(function (t, k) { return '<button class="btn' + (options.length === 1 ? " primary" : "") + '" data-opt="' + k + '">' + esc(t) + "</button>"; }).join("") + "</div>";
     Array.prototype.forEach.call($("ask").querySelectorAll("[data-opt]"), function (b) {
       b.onclick = function () { hideAsk(); onPick(+b.getAttribute("data-opt")); };
@@ -277,6 +361,45 @@
   function hideAsk() {
     if (cur) cur.busy = false;
     $("ask").hidden = true; $("toolbar").hidden = false; $("howto").hidden = false;
+  }
+
+  /* ---------------- 工作檯中央：老師傅說（接錯時的說明、提示） ----------------
+     蓋在工作檯上，所以打開時不能動零件；旁邊仍看得到電路。
+     buttons：[{ label, primary, go }]，按下後先關閉，再執行 go */
+  function say(html, buttons) {
+    stopSpeak();
+    $("say").innerHTML = '<div class="say-box"><img src="' + ASSETS.master + '" alt="老師傅"><div class="say-talk"><div class="intro-head"><b>老師傅說</b><button class="btn tiny" id="say-speak">聽老師傅說</button></div>' +
+      '<div id="say-text">' + html + '</div><div class="btn-row">' + buttons.map(function (b, k) { return '<button class="btn' + (b.primary ? " primary" : "") + '" data-say="' + k + '">' + esc(b.label) + "</button>"; }).join("") + "</div></div></div>";
+    $("say-speak").onclick = function () { // 只唸說明，不唸預測結果和小圓點的註解
+      var t = $("say-text").cloneNode(true);
+      Array.prototype.forEach.call(t.querySelectorAll(".pred, .legend"), function (e) { e.remove(); });
+      speak(t.textContent);
+    };
+    Array.prototype.forEach.call($("say").querySelectorAll("[data-say]"), function (e) {
+      e.onclick = function () { closeSay(); var go = buttons[+e.getAttribute("data-say")].go; if (go) go(); };
+    });
+    $("say").hidden = false;
+    $("say").firstChild.scrollIntoView({ block: "nearest" });
+  }
+  function closeSay() { if ($("say").hidden) return; $("say").hidden = true; stopSpeak(); }
+  // 接錯時：先讓學生看一下電路的結果，再由老師傅說明
+  function explainWrong(my, kind, html) {
+    cur.busy = true; $("btn-power").disabled = true;
+    setTimeout(function () {
+      if (my !== seq) return;
+      cur.busy = false; $("btn-power").disabled = false;
+      say(html, [
+        { label: "看看電路再改", go: function () { feedback(kind, html); } }, // 說明留在左邊，可以對照著改
+        { label: "拆掉重試", primary: true, go: retryBoard }
+      ]);
+    }, 1200);
+  }
+  function retryBoard() { // 拆掉電線，零件也放回一開始的位置（相接的電池才會分開）
+    pushUndo(); cur.wires = []; cur.selected = null;
+    cur.comps.forEach(function (c, i) { var o = cur.lv.comps[i]; c.x = o.x; c.y = o.y; c.rot = 0; });
+    powerOff(); Sound.play("remove");
+    feedback("info", "電線都拆掉了，重新接接看，再按「通電！」。");
+    render();
   }
 
   function renderGoals(flags) {
@@ -358,6 +481,29 @@
       for (no = 0; taken[no]; no++) {}
       taken[no] = true; return no;
     });
+  }
+  // 「鬆脫了」要寫在哪裡：優先寫在電線垂下的那一頭旁邊；會蓋到零件、接點或「出力」文字時，換別的位置
+  function looseSpot(mx, ey) {
+    var HW = 42, HH = 17, boxes = [], best = null;
+    cur.comps.forEach(function (c) {
+      if (c.type === "battery") {
+        boxes.push([c.x - 100, c.y - 46, c.x + 100, c.y + 46]);
+        if (cur.lv.batteryLoad) { var ly = Math.min(590, c.y + TYPES.battery.h / 2 + 34); boxes.push([c.x - 56, ly - 26, c.x + 56, ly + 8]); }
+      } else boxes.push([c.x - 80, c.y - 100, c.x + 80, c.y + 80]);
+    });
+    allTerms().forEach(function (t) { var p = termPos(t); boxes.push([p.x - 22, p.y - 22, p.x + 22, p.y + 22]); });
+    [-1, 1].forEach(function (side) {
+      [[46, 0], [46, -34], [46, 34], [80, 0], [0, -40], [0, 40], [80, -60], [80, 60], [120, 0]].forEach(function (d, i) {
+        var x = mx + side * (34 + d[0] + 8), y = ey + d[1], c = i * 4 + (side > 0 ? 2 : 0);
+        if (x - HW < 24 || x + HW > 976 || y - HH < 24 || y + HH > 576) c += 2000;
+        boxes.forEach(function (b) {
+          var w = Math.min(x + HW, b[2]) - Math.max(x - HW, b[0]), h = Math.min(y + HH, b[3]) - Math.max(y - HH, b[1]);
+          if (w > 0 && h > 0) c += 100 + w * h / 10;
+        });
+        if (!best || c < best.c) best = { x: x, y: y, side: side, c: c };
+      });
+    });
+    return best;
   }
   // 幫每條通路找一個不會蓋住零件、接點、電線和文字的位置，再用短線指向自己的小圓點
   function drawLoopLabels(r, nos, layer) {
@@ -446,10 +592,11 @@
     (cur.loose || []).forEach(function (w) {
       var off = r && r.batteries.filter(function (b) { return b.I / Sim.I0 < 0.08; })[0];
       var free = off && w.a.split(":")[0] === off.id ? w.a : w.b, fix = free === w.a ? w.b : w.a;
-      var p = termPos(fix), q = termPos(free), ex = p.x + (q.x - p.x) * 0.5 - 34, ey = p.y + (q.y - p.y) * 0.5 + 8;
+      var p = termPos(fix), q = termPos(free), ey = p.y + (q.y - p.y) * 0.5 + 8, mx = p.x + (q.x - p.x) * 0.5;
+      var at = looseSpot(mx, ey), ex = mx + at.side * 34;
       var d = "M" + p.x + " " + p.y + "Q" + p.x + " " + ey + " " + ex + " " + ey;
       el("path", { "class": "wire-out", d: d }, gw); el("path", { "class": "wire-in", d: d }, gw);
-      el("text", { "class": "loose-label", x: ex - 12, y: ey + 8 }, gw).textContent = "鬆脫了";
+      el("text", { "class": "loose-label", x: at.x, y: at.y + 8 }, gw).textContent = "鬆脫了";
     });
     var tut = tutNow();
     if (tut && tut.on === "move") el("rect", { "class": "tut-target", x: TUTORIAL.target.x - 108, y: TUTORIAL.target.y - 56, width: 216, height: 112, rx: 16 }, gw);
@@ -464,8 +611,9 @@
           if (s.kind === "wire") d += linkPath(s.from, s.to, off);
           else { var p = termPos(s.from), q = termPos(s.to); d += "M" + p.x + " " + p.y + "L" + q.x + " " + q.y; }
         });
-        el("path", { "class": "flow-bg", d: d }, gf);
-        el("path", { "class": "flow", d: d, stroke: FLOW_COLORS[nos[k] % FLOW_COLORS.length] }, gf);
+        var speed = "animation-duration:" + (FLOW_SEC / Math.max(0.15, Math.pow(r.loopI[k], FLOW_CONTRAST))).toFixed(3) + "s";
+        el("path", { "class": "flow-bg", d: d, style: speed }, gf);
+        el("path", { "class": "flow", d: d, style: speed, stroke: FLOW_COLORS[nos[k] % FLOW_COLORS.length] }, gf);
       });
     }
     // 接點
@@ -630,13 +778,26 @@
       setTimeout(function () { if (my === seq) { cur.busy = false; tutDone("power"); } }, 900);
       return;
     }
-    if (!cur.wires.length && !joints().length) { feedback("info", "還沒有接電線喔！先點一個圓形接點，再點另一個接點，就能接上一條電線。"); return; }
+    if (!cur.wires.length && !joints().length) { say("還沒有接電線喔！先點一個圓形接點，再點另一個接點，就能接上一條電線。", [{ label: "知道了", primary: true }]); return; }
     var r = Sim.analyze(cur.comps, allWires());
     var pd = cur.lv.predict;
     if (pd && pd.when(r)) {
       render();
       showAsk(pd.q, pd.options.map(function (o) { return o.label; }), function (k) { energize(r, pd.options[k]); });
     } else energize(r, null);
+  }
+
+  // 預測結果：猜對綠色、猜錯紅色
+  function predLine(label, ok) {
+    return '<span class="pred ' + (ok ? "right" : "wrong") + '">' + (ok ? "✓ " : "✗ ") + "你的預測「" + esc(label) + "」：" + (ok ? "猜對了！" : "和結果不一樣，想一想為什麼。") + "</span>";
+  }
+  // 小圓點的說明；有兩條通路經過同一個燈泡時（電池並聯），提醒要合起來看
+  function flowLegend(r) {
+    if (!r.loops.length) return "";
+    var merge = r.bulbs.some(function (b) {
+      return r.loops.filter(function (lp) { return lp.some(function (s) { return s.kind === "comp" && s.ref === b.id; }); }).length > 1;
+    });
+    return '<span class="legend">移動的小圓點是電流，跑得越快，電流越大。' + (merge ? "兩條通路在燈泡會合，要合起來看。" : "") + "</span>";
   }
 
   function energize(r, guess) {
@@ -650,7 +811,8 @@
     if (r.short) {
       logError("短路");
       var sm = lv.shortMsg && lv.shortMsg(r);
-      feedback("warn", '<img class="warn-icon" src="' + ASSETS.warn_short + '" alt="">' + (sm ? esc(sm) : "短路了！電沒有經過燈泡，就從電池的一端直接流回另一端，電線和電池會發燙，非常危險。真的電池千萬不可以這樣接！請拆掉那條電線。"));
+      feedback("warn", "短路了！");
+      explainWrong(my, "warn", '<img class="warn-icon" src="' + ASSETS.warn_short + '" alt="">' + (sm ? rich(sm) : "短路了！電<b class='key'>沒有經過燈泡</b>，就從電池的一端直接流回另一端，電線和電池會發燙，非常危險。真的電池千萬不可以這樣接！請拆掉那條電線。"));
       return;
     }
     var predHtml = "";
@@ -661,26 +823,27 @@
         addPick(R, "通電前", wiring(r), lv.predict.q, guess.label, (lv.predict.options.filter(function (o) { return o.test(r); })[0] || {}).label || "", right);
         store();
       }
-      predHtml = '<span class="pred">你的預測「' + esc(guess.label) + "」：" + (right ? "猜對了！" : "和結果不一樣，想一想為什麼。") + "</span>";
+      predHtml = predLine(guess.label, right);
     }
     function judge() {
       if (my !== seq) return;
       cur.busy = false; $("btn-power").disabled = false;
       var v = lv.check(r);
       renderGoals(v.goals);
-      var legend = cur.result.loops.length ? '<span class="legend">移動的小圓點是電流。</span>' : "";
+      var legend = flowLegend(cur.result);
       if (v.pass) {
-        feedback("ok", esc(v.msg) + predHtml + legend);
+        feedback("ok", rich(v.msg) + predHtml + legend);
         Sound.play("success");
         var won = award(v); // 一接對就先記錄過關，中途離開也不會遺失
         var toResult = function () { restoreBoard(); success(v, won); };
-        if (lv.after) showAsk(lv.after.intro, [lv.after.btn], function () { playAfter(lv.after, won.first, toResult); });
+        if (lv.after) showAsk(lv.after.intro, [lv.after.btn], function () { playAfter(lv.after, won.first, toResult); }, "老師傅考考你");
         else showAsk("看看移動的小圓點，電流是怎麼走的？看清楚了，再按「看結果」。", ["看結果"], toResult);
       } else {
         logError(v.tag); Sound.play("fail");
         cur.pulse = v.tag === "沒有形成通路" || v.tag === "只亮一盞";
-        feedback("bad", esc(v.msg) + predHtml + legend);
+        feedback("bad", "還沒有完成委託，再試試看！");
         render();
+        explainWrong(my, "bad", rich(v.msg) + predHtml + legend);
       }
     }
     if (lv.breakTest && r.allLit) {
@@ -753,11 +916,16 @@
         setTimeout(function () {
           if (my !== seq) return;
           $("btn-power").disabled = false;
-          feedback("ok", esc(af.msg) + '<span class="pred">你的預測「' + esc(pick.label) + "」：" + (pick.ok ? "猜對了！" : "和結果不一樣，想一想為什麼。") + "</span>");
-          showAsk("看清楚燈泡和通路的變化了嗎？", ["看結果"], done);
+          feedback("ok", esc(af.msg) + predLine(pick.label, pick.ok));
+          var page = function (p) { // 老師傅說明為什麼，一段一頁
+            var last = p === af.explain.length - 1;
+            showAsk(af.explain[p], [last ? "我懂了，看結果" : "繼續聽"], last ? done : function () { page(p + 1); }, "老師傅說明");
+            if (!p) $("ask").querySelector(".msg").insertAdjacentHTML("afterbegin", '<span class="' + (pick.ok ? "right" : "wrong") + '">' + (pick.ok ? "答對了！" : "沒猜中沒關係，看懂了就學會了。") + "</span>");
+          };
+          page(0);
         }, 1200);
       }, 900);
-    });
+    }, "老師傅考考你");
   }
 
   // 記錄過關與星星
@@ -779,7 +947,7 @@
 
   function success(v, won) {
     var lv = cur.lv, other = won.other;
-    var h = "<h2>過關！</h2>" + starsHtml(won.stars) + (lv.compareBat ? "" : '<p class="msg">' + esc(v.msg) + "</p>"); // 有電池對照圖的關卡不重複說明文字
+    var h = "<h2>過關！</h2>" + starsHtml(won.stars) + (lv.compareBat ? "" : '<p class="msg">' + rich(v.msg) + "</p>"); // 有電池對照圖的關卡不重複說明文字
     if (lv.compare) {
       var im = function (k) { return '<img src="' + ASSETS[k] + '" alt="">'; };
       h += '<div class="compare"><div><b>燈泡串聯</b>' + im("bulb_dim") + im("bulb_dim") + "<br>1 條通路<br>比較暗・比較省電</div><div><b>燈泡並聯</b>" + im("bulb_on") + im("bulb_on") + "<br>2 條通路<br>比較亮・比較耗電</div></div>";
@@ -788,19 +956,32 @@
       var bi = function (k) { return '<img src="' + ASSETS[k] + '" alt="">'; };
       h += '<div class="compare"><div><b>電池串聯</b>' + bi("bulb_bright") + "<br>＋接－<br>燈比較亮・電池用得快</div><div><b>電池並聯</b>" + bi("bulb_on") + "<br>＋接＋、－接－<br>亮度差不多・電池用得久</div></div>";
     }
-    h += '<div class="learn"><b>學到了：</b>' + esc(lv.learn) + "</div>";
+    h += '<div class="learn master-say"><img src="' + ASSETS.master + '" alt="老師傅"><div><b>老師傅說：</b>' + esc(lv.master) + '<p><b>學到了：</b>' + esc(lv.learn) + "</p></div></div>";
     if (other) h += '<p class="note">還有另一種接法也能讓兩盞燈都亮喔！兩種都找到，就能拿到 3 顆星。</p>';
     h += '<div class="btn-row">';
     if (other) h += '<button class="btn primary" id="m-other">試試另一種接法</button>';
     h += '<button class="btn" id="m-stay">留在這一關</button>';
-    h += '<button class="btn' + (other ? "" : " primary") + '" id="m-next">' + (cur.i < LEVELS.length - 1 ? "下一關" : "完成！") + "</button></div>";
+    var all = LEVELS.every(function (l) { return rec(l.id).cleared; }), last = cur.i === LEVELS.length - 1;
+    var finish = all && (last || won.first); // 全部關卡都過了，才由老師傅頒發獎牌
+    h += '<button class="btn' + (other ? "" : " primary") + '" id="m-next">' + (finish ? "去見老師傅" : last ? "回小鎮地圖" : "下一關") + "</button></div>";
     modal(h);
     $("m-stay").onclick = closeModal;
-    $("m-next").onclick = function () { closeModal(); if (cur.i < LEVELS.length - 1) startLevel(cur.i + 1); else show("s-finish"); };
+    $("m-next").onclick = function () { closeModal(); if (finish) showFinish(0); else if (last) showMap(); else startLevel(cur.i + 1); };
     if (other) $("m-other").onclick = function () {
       closeModal(); pushUndo(); cur.wires = []; powerOff(); cur.tries = 0;
       feedback("info", "還有沒有別的接法，也能讓兩盞燈都亮？這次試試「燈泡" + other + "」。"); render();
     };
+  }
+
+  /* ---------------- 全部過關：老師傅頒發獎牌 ---------------- */
+  function showFinish(p) { // 0 老師傅說話、1 領到獎牌、2 你學到了
+    stopSpeak();
+    ["fin-before", "fin-after", "fin-learn"].forEach(function (id, i) { $(id).hidden = i !== p; });
+    $("fin-before-text").textContent = FINALE.before;
+    $("fin-after-text").textContent = FINALE.after;
+    $("fin-name").textContent = who();
+    show("s-finish");
+    if (p === 1) Sound.play("success");
   }
 
   /* ---------------- 按鈕 ---------------- */
@@ -816,6 +997,10 @@
     $("btn-map-home").onclick = function () { show("s-title"); };
     $("btn-map-record").onclick = function () { showRecord("s-map"); };
     $("btn-rec-back").onclick = function () { if (recordFrom === "s-map") showMap(); else show(recordFrom); };
+    $("btn-medal").onclick = function () { showFinish(1); };
+    $("btn-fin-learn").onclick = function () { showFinish(2); };
+    $("btn-fin-speak1").onclick = function () { speak(FINALE.before); };
+    $("btn-fin-speak2").onclick = function () { speak(FINALE.after); };
     $("btn-fin-map").onclick = showMap;
     $("btn-fin-record").onclick = function () { showRecord("s-finish"); };
     $("btn-back").onclick = function () { seq++; showMap(); };
@@ -829,13 +1014,11 @@
     $("btn-hint").onclick = function () {
       if (tutNow()) {
         var last = tutNow().on === "hint";
-        modal('<img src="' + ASSETS.master + '" alt="" style="height:110px"><p class="msg">' + esc(last ? TUTORIAL.hint : tutNow().text) + '</p><div class="btn-row"><button class="btn primary" id="m-ok">知道了</button></div>');
-        $("m-ok").onclick = function () { closeModal(); if (last) tutDone("hint"); };
+        say(esc(last ? TUTORIAL.hint : tutNow().text), [{ label: "知道了", primary: true, go: function () { if (last) tutDone("hint"); } }]);
         return;
       }
       var R = rec(cur.lv.id); if (!R.cleared) { R.hints++; store(); }
-      modal('<img src="' + ASSETS.electrician + '" alt="" style="height:110px"><p class="msg">' + esc(cur.lv.hint) + '</p><div class="btn-row"><button class="btn primary" id="m-ok">知道了</button></div>');
-      $("m-ok").onclick = closeModal;
+      say(rich(cur.lv.hint), [{ label: "知道了", primary: true }]);
     };
     $("chk-unlock").onchange = function () { save.unlockAll = this.checked; store(); };
     $("btn-reset").onclick = function () {
@@ -860,5 +1043,5 @@
   init();
 
   // 給測試用（在瀏覽器主控台可以查看）
-  window.__game = { exportSheets: exportSheets, askNumber: askNumber, get cur() { return cur; }, get save() { return save; }, showMap: showMap, render: render, startLevel: startLevel, addWire: function (a, b) { addWire(a, b); render(); }, power: onPower };
+  window.__game = { exportSheets: exportSheets, askNumber: askNumber, get cur() { return cur; }, get save() { return save; }, showMap: showMap, showFinish: showFinish, render: render, startLevel: startLevel, addWire: function (a, b) { addWire(a, b); render(); }, power: onPower };
 })();

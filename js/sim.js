@@ -74,6 +74,7 @@ var Sim = (function () {
     wires.forEach(function (w) { res.wireI.push((V[idx[w.a]] - V[idx[w.b]]) / R_WIRE); });
     res.litCount = res.bulbs.filter(function (x) { return x.level > 0; }).length;
     res.loops = res.short ? [] : findLoops(comps, wires, res);
+    res.loopI = loopCurrents(res);
     return res;
   }
 
@@ -130,6 +131,19 @@ var Sim = (function () {
     // 保險：還沒畫到的亮燈泡，從燈泡自己出發找一條
     lit.forEach(function (bl) { if (!loops.some(function (lp) { return hasComp(lp, bl.id); })) trace(bl, null); });
     return loops;
+  }
+
+  // 每條通路的電流是「正常」的幾倍（1＝一個電池接一個燈泡），用來決定小圓點跑多快。
+  // 好幾條通路經過同一個燈泡時（例如電池並聯），由這些通路平分那個燈泡的電流
+  function loopCurrents(res) {
+    function bulbsOn(loop) {
+      return res.bulbs.filter(function (b) { return loop.some(function (s) { return s.kind === "comp" && s.ref === b.id; }); });
+    }
+    var count = {};
+    res.loops.forEach(function (lp) { bulbsOn(lp).forEach(function (b) { count[b.id] = (count[b.id] || 0) + 1; }); });
+    return res.loops.map(function (lp) {
+      return Math.min.apply(null, bulbsOn(lp).map(function (b) { return b.ratio / count[b.id]; }));
+    });
   }
 
   // 兩個端點是否被電線直接連在一起（中間不經過零件）
