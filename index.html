@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>幫小鎮點亮燈</title>
 <!-- 每次更新遊戲，把下面的 ?v= 日期改掉，學生的瀏覽器才會抓新檔案 -->
-<link rel="stylesheet" href="css/style.css?v=20261218x">
+<link rel="stylesheet" href="css/style.css?v=20261219e">
 </head>
 <body>
 
@@ -19,9 +19,10 @@
     <p class="intro">天黑了，小鎮的燈卻不亮。<br>你是小鎮的小電工，用電池、燈泡和電線，把燈一盞一盞點亮吧！</p>
     <div class="btn-row">
       <button class="btn big primary" id="btn-start">開始遊戲</button>
+      <button class="btn" id="btn-free">自由操作</button>
       <button class="btn" id="btn-record">學習紀錄</button>
     </div>
-    <p class="note">版本 v1.5</p>
+    <p class="note">版本 v1.6</p>
   </div>
 </section>
 
@@ -57,6 +58,16 @@
   </header>
   <div class="play">
     <aside class="panel">
+      <!-- 自由操作：零件放置區 -->
+      <div id="tray" class="tray" hidden>
+        <h3>零件放置區</h3>
+        <div class="tray-items">
+          <button class="tray-item" id="tray-battery" data-new="battery"><img data-asset="battery" alt=""><b>電池</b><small></small></button>
+          <button class="tray-item" id="tray-bulb" data-new="bulb"><img data-asset="bulb_off" alt=""><b>燈泡</b><small></small></button>
+        </div>
+        <p class="tray-tip">拖到工作檯，或按一下放上去。<br>不要的零件，拖回這裡就能收起來。</p>
+        <button class="btn tiny" id="btn-empty">全部收回</button>
+      </div>
       <div class="client" id="client-row">
         <img id="client-img" alt="委託人">
         <div class="client-side">
@@ -70,6 +81,7 @@
       <div id="feedback" class="feedback info"></div>
     </aside>
     <main class="boardwrap">
+      <div id="kind" class="kind" hidden></div>
       <svg id="stage" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
         <image id="board-bg" x="0" y="0" width="1000" height="600" preserveAspectRatio="none"/>
         <g id="g-wires"></g>
@@ -184,15 +196,19 @@
   </div>
 </section>
 
+<!-- 自由操作：拖曳零件時，跟著手指移動的圖 -->
+<img id="ghost" class="ghost" alt="" hidden>
+
 <!-- ========== 彈出視窗 ========== -->
 <div id="modal" class="modal" hidden><div id="modal-box" class="modal-box"></div></div>
 
-<script src="js/assets.js?v=20261218x"></script>
-<script src="js/sound.js?v=20261218x"></script>
-<script src="js/export.js?v=20261218x"></script>
-<script src="js/sim.js?v=20261218x"></script>
-<script src="js/levels.js?v=20261218x"></script>
-<script src="js/tutorial.js?v=20261218x"></script>
-<script src="js/game.js?v=20261218x"></script>
+<script src="js/assets.js?v=20261219e"></script>
+<script src="js/sound.js?v=20261219e"></script>
+<script src="js/export.js?v=20261219e"></script>
+<script src="js/sim.js?v=20261219e"></script>
+<script src="js/levels.js?v=20261219e"></script>
+<script src="js/tutorial.js?v=20261219e"></script>
+<script src="js/free.js?v=20261219e"></script>
+<script src="js/game.js?v=20261219e"></script>
 </body>
 </html>

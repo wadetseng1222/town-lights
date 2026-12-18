@@ -182,5 +182,37 @@ var Sim = (function () {
     return r;
   }
 
-  return { run: run, analyze: analyze, connected: connected, I0: I0 };
+  // 兩個同類零件（電池或燈泡）的關係，給自由操作專區用：
+  // one 工作檯上只有一個、unused 只有一個有作用、series 串聯、parallel 並聯、split 兩個分開的電路、mixed 其他接法
+  function relation(comps, wires, type) {
+    var r = run(comps, wires, []), list = comps.filter(function (c) { return c.type === type; }).map(function (c) { return c.id; });
+    function working(res, id) {
+      return (type === "battery" ? res.batteries : res.bulbs).some(function (x) { return x.id === id && Math.abs(x.I) / I0 >= 0.08; });
+    }
+    if (list.length < 2) return "one";
+    if (!working(r, list[0]) || !working(r, list[1])) return "unused";
+    // 拿掉其中一個，另一個還有沒有作用
+    function alone(gone, stay) {
+      return working(run(comps.filter(function (c) { return c.id !== gone; }), wires.filter(function (w) { return w.a.split(":")[0] !== gone && w.b.split(":")[0] !== gone; }), []), stay);
+    }
+    var A = list[0], B = list[1];
+    function same(x, y) { return connected(wires, x, y); }
+    if ((same(A + ":a", B + ":a") && same(A + ":b", B + ":b")) || (type === "bulb" && same(A + ":a", B + ":b") && same(A + ":b", B + ":a"))) return "parallel";
+    // 串聯：兩個都不能少，而且流過的電流一樣大
+    var I = (type === "battery" ? r.batteries : r.bulbs).map(function (x) { return Math.abs(x.I); });
+    if (!alone(A, B) && !alone(B, A) && Math.abs(I[0] - I[1]) < 0.02 * I0) return "series";
+    // 分開：兩個電池、兩個燈泡各成一個電路，中間沒有共用的零件
+    function partners(id) {
+      var s = {};
+      r.loops.forEach(function (lp) {
+        var ids = lp.filter(function (x) { return x.kind === "comp"; }).map(function (x) { return x.ref; });
+        if (ids.indexOf(id) >= 0) ids.forEach(function (k) { s[k] = true; });
+      });
+      return s;
+    }
+    var pa = partners(A), pb = partners(B);
+    return Object.keys(pa).some(function (k) { return pb[k]; }) ? "mixed" : "split";
+  }
+
+  return { run: run, analyze: analyze, relation: relation, connected: connected, I0: I0 };
 })();
