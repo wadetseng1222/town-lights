@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>幫小鎮點亮燈</title>
 <!-- 每次更新遊戲，把下面的 ?v= 日期改掉，學生的瀏覽器才會抓新檔案 -->
-<link rel="stylesheet" href="css/style.css?v=20261218n">
+<link rel="stylesheet" href="css/style.css?v=20261218x">
 </head>
 <body>
 
@@ -21,7 +21,7 @@
       <button class="btn big primary" id="btn-start">開始遊戲</button>
       <button class="btn" id="btn-record">學習紀錄</button>
     </div>
-    <p class="note">版本 v1.4</p>
+    <p class="note">版本 v1.5</p>
   </div>
 </section>
 
@@ -78,6 +78,12 @@
         <g id="g-terms"></g>
         <g id="g-top"></g>
       </svg>
+      <!-- 操作教學：老師傅在工作檯上說明 -->
+      <div id="talk" class="talk" hidden>
+        <img data-asset="master" alt="老師傅">
+        <div class="talk-body"><p id="talk-note"></p><b id="talk-do"></b><p id="talk-text"></p></div>
+        <button class="btn tiny" id="talk-speak">聽</button>
+      </div>
       <div id="ask" class="ask" hidden></div>
       <div id="say" class="say" hidden></div>
       <div class="toolbar" id="toolbar">
@@ -163,11 +169,11 @@
     <div class="card learned">
       <b>你學到了：</b>
       <ul>
-        <li>電要繞成完整的一圈（通路），燈泡才會亮。</li>
-        <li>電池串聯：燈泡比較亮，但是電池用得比較快。</li>
-        <li>電池並聯：每個電池各有通路，燈泡的亮度差不多，但是電池可以用比較久。</li>
-        <li>燈泡串聯：1 條通路，燈泡比較暗，但是比較省電；一個壞了，全部不亮。</li>
-        <li>燈泡並聯：每個燈泡各有通路，燈泡比較亮，但是比較耗電；一個壞了，其他還會亮。</li>
+        <li>電要繞成<b class="key">完整的一圈</b>（<b class="key">通路</b>），燈泡才會亮。</li>
+        <li><b class="key">電池串聯</b>：燈泡<b class="key">比較亮</b>，但是電池用得比較快。</li>
+        <li><b class="key">電池並聯</b>：每個電池各有通路，燈泡的亮度差不多，但是電池可以<b class="key">用比較久</b>。</li>
+        <li><b class="key">燈泡串聯</b>：<b class="key">1 條通路</b>，燈泡比較暗，但是比較省電；一個壞了，全部不亮。</li>
+        <li><b class="key">燈泡並聯</b>：每個燈泡<b class="key">各有通路</b>，燈泡比較亮，但是比較耗電；一個壞了，其他還會亮。</li>
       </ul>
       <p class="note">遊戲裡的亮度是理想的狀況。記得用真的電池、燈泡和電線再接一次，看看結果一不一樣！</p>
     </div>
@@ -181,12 +187,12 @@
 <!-- ========== 彈出視窗 ========== -->
 <div id="modal" class="modal" hidden><div id="modal-box" class="modal-box"></div></div>
 
-<script src="js/assets.js?v=20261218n"></script>
-<script src="js/sound.js?v=20261218n"></script>
-<script src="js/export.js?v=20261218n"></script>
-<script src="js/sim.js?v=20261218n"></script>
-<script src="js/levels.js?v=20261218n"></script>
-<script src="js/tutorial.js?v=20261218n"></script>
-<script src="js/game.js?v=20261218n"></script>
+<script src="js/assets.js?v=20261218x"></script>
+<script src="js/sound.js?v=20261218x"></script>
+<script src="js/export.js?v=20261218x"></script>
+<script src="js/sim.js?v=20261218x"></script>
+<script src="js/levels.js?v=20261218x"></script>
+<script src="js/tutorial.js?v=20261218x"></script>
+<script src="js/game.js?v=20261218x"></script>
 </body>
 </html>

@@ -62,7 +62,8 @@ img { -webkit-user-drag: none; }
 @media (max-width: 640px) { .map-grid { grid-template-columns: repeat(2, 1fr); } }
 
 /* ---------- 關卡 ---------- */
-.play { flex: 1; display: grid; grid-template-columns: minmax(250px, 320px) 1fr; gap: 12px; padding: 12px; min-height: 0; }
+#s-play:not([hidden]) { height: 100vh; height: 100dvh; } /* 關卡畫面固定一頁高，工作檯自動縮放，盡量不用捲動 */
+.play { flex: 1; display: grid; grid-template-columns: minmax(250px, 320px) 1fr; grid-template-rows: minmax(0, 1fr); gap: 12px; padding: 12px; min-height: 0; }
 .panel { background: #fff; border: 3px solid #1d2a44; border-radius: 18px; padding: 12px 14px; overflow-y: auto; }
 .client { display: flex; align-items: center; gap: 10px; }
 .client img { width: 76px; height: 76px; flex: none; }
@@ -87,11 +88,26 @@ img { -webkit-user-drag: none; }
 .feedback .pred { display: block; margin-top: 6px; font-weight: 700; }
 .right { color: #2e7d32; }
 .wrong { color: #c62828; }
+.almost { color: #a84300; }
+.not-done { color: #c62828; font-weight: 800; font-size: 1.15em; margin-bottom: 4px; }
 .key { color: #1565c0; font-size: 1.12em; font-weight: 800; }
 .legend { display: block; margin-top: 6px; font-size: 15px; }
+/* 畫面比較矮（筆電瀏覽器、平板橫放）：左邊欄排緊一點，不用捲動 */
+@media (max-height: 860px) and (min-width: 861px) and (orientation: landscape) {
+  .play { grid-template-columns: minmax(290px, 350px) 1fr; gap: 10px; padding: 8px 10px; }
+  .panel { padding: 8px 12px; font-size: 16px; line-height: 1.4; }
+  .client img { width: 48px; height: 48px; }
+  .client-side { flex: 1; flex-direction: row; align-items: center; justify-content: space-between; }
+  .bubble { padding: 6px 10px; margin: 8px 0 6px; }
+  .bubble::before { left: 16px; }
+  .goals { margin: 2px 0 6px; }
+  .goals li { padding: 1px 0; }
+  .feedback { padding: 6px 10px; }
+  .panel .legend { font-size: 14px; margin-top: 4px; }
+}
 
 .boardwrap { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-#stage { width: 100%; flex: 1; min-height: 240px; max-height: calc(100vh - 190px); max-height: calc(100dvh - 190px); touch-action: none; display: block; }
+#stage { width: 100%; flex: 1 1 0; min-height: 200px; touch-action: none; display: block; }
 .toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding-top: 10px; }
 .meter { display: flex; align-items: center; gap: 8px; font-weight: 700; margin-left: auto; }
 .meterbar { position: relative; width: 150px; height: 20px; border: 3px solid #1d2a44; border-radius: 999px; background: #fff; overflow: hidden; }
@@ -101,9 +117,9 @@ img { -webkit-user-drag: none; }
 .howto { font-size: 14px; color: #56627a; margin-top: 6px; }
 
 @media (max-width: 860px), (orientation: portrait) {
-  .play { grid-template-columns: 1fr; }
+  .play { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
   .panel { overflow: visible; }
-  #stage { max-height: none; flex: none; aspect-ratio: 1000 / 600; }
+  #stage { min-height: 280px; max-height: 60vw; }
 }
 
 /* ---------- 工作檯上的東西 ---------- */
@@ -133,7 +149,7 @@ img { -webkit-user-drag: none; }
 .modal-box .stars img { width: 52px; height: 52px; }
 .modal-box .msg { font-weight: 700; margin: 8px 0; }
 .modal-box .learn { text-align: left; background: #e3f2fd; border-radius: 14px; padding: 10px 14px; margin: 10px 0; }
-.modal-box .learn b { color: #1565c0; }
+.modal-box .learn b:not(.key) { color: #1d2a44; }
 .modal-box .btn-row { margin-top: 14px; }
 .options { display: flex; flex-direction: column; gap: 12px; margin-top: 14px; }
 .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0; }
@@ -164,6 +180,11 @@ td.left { text-align: left; }
 .ask .msg { font-weight: 700; margin: 0 0 10px; }
 .ask-master { display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 4px; color: #e65100; }
 .ask-master img { width: 48px; height: 48px; border-radius: 50%; border: 3px solid #1d2a44; }
+/* 老師傅說話時：頭像、說明、按鈕排成一列，比較不占高度 */
+.ask.by-master:not([hidden]) { display: flex; align-items: center; gap: 8px 14px; text-align: left; }
+.by-master .ask-master { flex: none; flex-direction: column; gap: 2px; margin: 0; }
+.by-master .msg { flex: 1; margin: 0; }
+.by-master .ask-options { flex: none; max-width: 45%; }
 .ask-options { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
 .ask[hidden], .toolbar[hidden], .howto[hidden] { display: none; }
 .loose-label { font-size: 24px; font-weight: 800; text-anchor: middle; fill: #c62828; paint-order: stroke; stroke: #fff; stroke-width: 7px; stroke-linejoin: round; pointer-events: none; }
@@ -180,6 +201,19 @@ td.left { text-align: left; }
 .master-say { display: flex; gap: 12px; align-items: flex-start; }
 .master-say img { width: 64px; height: 64px; flex: none; }
 .master-say p { margin: 8px 0 0; }
+/* 畫面比較矮時，過關視窗加寬、排緊，不用捲動 */
+@media (max-height: 860px) and (min-width: 861px) and (orientation: landscape) {
+  .modal-box { width: min(100%, 720px); max-height: 96vh; padding: 12px 20px; line-height: 1.45; }
+  .modal-box h2 { font-size: 26px; }
+  .modal-box .stars { margin-top: 0; }
+  .modal-box .stars img { width: 42px; height: 42px; }
+  .modal-box .msg { margin: 4px 0; }
+  .modal-box .learn { margin: 8px 0; padding: 8px 14px; }
+  .modal-box .btn-row { margin-top: 8px; }
+  .compare { margin: 6px 0; }
+  .compare div { padding: 4px; }
+  .compare img { max-width: 64px; }
+}
 
 /* 工作檯中央：老師傅說 */
 .boardwrap { position: relative; }
@@ -203,6 +237,18 @@ td.left { text-align: left; }
 .brief-head h3 { font-size: 26px; color: #e65100; }
 #brief-text { font-size: 22px; line-height: 1.65; margin: 14px 0 18px; }
 .briefing #client-row, .briefing #story { visibility: hidden; }
+
+/* 操作教學：老師傅在工作檯上方中央說明（不擋住拖曳） */
+.talk { position: absolute; z-index: 3; display: flex; align-items: center; gap: .7em; padding: .5em .8em; background: #fff8e1; color: #1d2a44; border: 4px solid #1d2a44; border-radius: 1em; pointer-events: none; }
+.talk[hidden] { display: none; }
+.talk img { width: 4em; flex: none; }
+.talk-body { flex: 1; line-height: 1.4; }
+.talk p { margin: 0; }
+#talk-do { display: block; font-size: 1.22em; color: #1565c0; }
+#talk-note { font-weight: 700; font-size: .95em; color: #c62828; }
+#talk-note.ok { color: #2e7d32; }
+#talk-speak { pointer-events: auto; flex: none; }
+.tut-go #client-row, .tut-go #story { display: none; }
 
 /* 畫面介紹：周圍變暗，只照亮一個區域 */
 .tour { position: fixed; inset: 0; z-index: 8; overflow: hidden; }
@@ -234,8 +280,6 @@ td.left { text-align: left; }
 .tut-ring { fill: none; stroke: #ffee58; stroke-width: 6; pointer-events: none; animation: blink .7s ease-in-out infinite alternate; }
 .tut-wire { fill: none; stroke: #ffca28; stroke-width: 7; stroke-linecap: round; pointer-events: none; animation: blink .7s ease-in-out infinite alternate; }
 @keyframes blink { from { opacity: 1; } to { opacity: .25; } }
-.tut-banner-bg { fill: #fff8e1; stroke: #1d2a44; stroke-width: 4; pointer-events: none; }
-.tut-banner { font-size: 27px; font-weight: 800; fill: #1d2a44; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
 @media (max-width: 860px), (orientation: portrait) { .tut .goals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px 10px; } }
 
 /* 通路標籤（通電後標在電路旁） */
