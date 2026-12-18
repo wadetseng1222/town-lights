@@ -557,25 +557,36 @@
     var p = t.split(":"), c = comp(p[0]), o = TYPES[c.type][p[1]], s = c.rot ? -1 : 1;
     return { x: c.x + o[0] * s, y: c.y + o[1] * s };
   }
-  // 自由操作：直線會穿過零件或別的接點時（例如左右並排的電池「＋接＋」），電線改成繞開的弧線，才看得出接在哪裡。
+  // 直線會穿過零件或別的接點時（例如左右並排的電池「＋接＋」），電線改成繞開的弧線，才看得出接在哪裡。
   // 回傳弧線的控制點；不需要繞開時回傳 null
   function bend(a, b) {
-    if (!isFree()) return null;
-    var p = termPos(a), q = termPos(b), dx = q.x - p.x, dy = q.y - p.y, len = Math.hypot(dx, dy) || 1, boxes = [], dots = [], best = null;
-    cur.comps.forEach(function (c) {
-      boxes.push(c.type === "battery" ? [c.x - 98, c.y - 46, c.x + 98, c.y + 46, 3] : [c.x - 48, c.y - 88, c.x + 48, c.y + 82, 3]);
-      if (c.type === "battery") boxes.push([c.x - 90, c.y + 46, c.x + 90, c.y + 84, 0.3]); // 電池下方的出力文字
+    if (tutNow()) return null; // 操作教學維持直線，不會碰到上方的說明
+    if (a > b) { var swap = a; a = b; b = swap; } // 固定從同一頭算起，電線和小圓點（電流方向可能相反）才會走同一條路線
+    var p = termPos(a), q = termPos(b), dx = q.x - p.x, dy = q.y - p.y, len = Math.hypot(dx, dy) || 1, boxes = [], text = [], dots = [], best = null;
+    cur.comps.forEach(function (c) { // 零件圖案實際的範圍（燈泡分成燈座和玻璃兩塊）
+      if (c.type === "battery") boxes.push([c.x - 88, c.y - 32, c.x + 88, c.y + 32]);
+      else boxes.push([c.x - 52, c.y + 42, c.x + 52, c.y + 78], [c.x - 40, c.y - 86, c.x + 40, c.y + 42]);
+      if (c.type === "battery" && cur.lv.batteryLoad) text.push([c.x - 90, c.y + 46, c.x + 90, c.y + 84]); // 電池下方的出力文字
     });
     allTerms().forEach(function (t) { var o = termPos(t); if (Math.hypot(o.x - p.x, o.y - p.y) > 1 && Math.hypot(o.x - q.x, o.y - q.y) > 1) dots.push(o); });
-    [0, 90, -90, 140, -140, 200, -200, 270, -270, 350, -350].forEach(function (o) {
-      var cx = (p.x + q.x) / 2 - dy / len * o, cy = (p.y + q.y) / 2 + dx / len * o, cost = Math.abs(o) / 200;
-      for (var t = 0.04; t < 0.97; t += 0.04) {
-        var u = 1 - t, x = u * u * p.x + 2 * u * t * cx + t * t * q.x, y = u * u * p.y + 2 * u * t * cy + t * t * q.y;
-        if (x < 30 || x > 970 || y < 30 || y > 570) cost += 4;
-        boxes.forEach(function (k) { if (x > k[0] && x < k[2] && y > k[1] && y < k[3]) cost += k[4]; });
-        dots.forEach(function (d) { if (Math.hypot(d.x - x, d.y - y) < 32) cost += 3; });
+    // 沿著電線看 50 個點，碰到零件或別的接點就加分；pad 是要多留的空隙
+    function cost(cx, cy, pad) {
+      var sum = 0;
+      for (var i = 1; i < 50; i++) {
+        var t = i / 50, u = 1 - t, x = u * u * p.x + 2 * u * t * cx + t * t * q.x, y = u * u * p.y + 2 * u * t * cy + t * t * q.y;
+        var hit = function (k, m) { return x > k[0] - m && x < k[2] + m && y > k[1] - m && y < k[3] + m; };
+        boxes.forEach(function (k) { if (hit(k, pad)) sum += 1.5; });
+        dots.forEach(function (d) { if (Math.hypot(d.x - x, d.y - y) < 24 + pad) sum += 1.5; });
+        if (pad && (x < 30 || x > 970 || y < 30 || y > 570)) sum += 2;
+        if (pad) text.forEach(function (k) { if (hit(k, 0)) sum += 0.15; });
       }
-      if (!best || cost < best.cost) best = { x: cx, y: cy, o: o, cost: cost };
+      return sum;
+    }
+    var mx = (p.x + q.x) / 2, my = (p.y + q.y) / 2;
+    if (!cost(mx, my, 0)) return null; // 沒有真的碰到，就維持直線
+    [0, 90, -90, 140, -140, 200, -200, 270, -270, 350, -350].forEach(function (o) {
+      var cx = mx - dy / len * o, cy = my + dx / len * o, c = cost(cx, cy, 4) + Math.abs(o) / 60; // 能避開就好，盡量不要太彎
+      if (!best || c < best.cost) best = { x: cx, y: cy, o: o, cost: c };
     });
     return best.o ? best : null;
   }
@@ -643,6 +654,7 @@
       } else boxes.push([c.x - 80, c.y - 100, c.x + 80, c.y + 80]);
     });
     allTerms().forEach(function (t) { var p = termPos(t); boxes.push([p.x - 22, p.y - 22, p.x + 22, p.y + 22]); });
+    cur.wires.forEach(function (w) { for (var i = 1; i < 20; i++) { var o = wireAt(w.a, w.b, i / 20); boxes.push([o.x - 9, o.y - 9, o.x + 9, o.y + 9]); } }); // 也不要壓到電線
     [-1, 1].forEach(function (side) {
       [[46, 0], [46, -34], [46, 34], [80, 0], [0, -40], [0, 40], [80, -60], [80, 60], [120, 0]].forEach(function (d, i) {
         var x = mx + side * (34 + d[0] + 8), y = ey + d[1], c = i * 4 + (side > 0 ? 2 : 0);

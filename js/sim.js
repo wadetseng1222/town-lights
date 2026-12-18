@@ -103,22 +103,23 @@ var Sim = (function () {
     function trace(c, must) {
       var start = c.I > 0 ? c.id + ":b" : c.id + ":a"; // 電流離開這個零件的端點
       var goal = c.I > 0 ? c.id + ":a" : c.id + ":b";  // 電流進入這個零件的端點
-      var onPath = {}, path = [];
+      var onPath = {}, path = [], best = null;
+      // 找出所有走得通的路，選最直接（經過最少電線和零件）的一條：接了多餘的電線時，電流大部分走最短的路
       function dfs(t, passed) {
-        if (t === goal) return passed;
+        if (best && path.length >= best.length) return;
+        if (t === goal) { if (passed) best = path.slice(); return; }
         onPath[t] = true;
-        var es = out[t] || [];
-        for (var i = 0; i < es.length; i++) {
-          var e = es[i];
-          if (onPath[e.to]) continue;
+        (out[t] || []).forEach(function (e) {
+          if (onPath[e.to]) return;
           path.push({ from: t, to: e.to, kind: e.kind, ref: e.ref });
-          if (dfs(e.to, passed || (e.kind === "comp" && e.ref === must))) return true;
+          dfs(e.to, passed || (e.kind === "comp" && e.ref === must));
           path.pop();
-        }
+        });
         onPath[t] = false;
-        return false;
       }
-      if (!dfs(start, must === null)) return;
+      dfs(start, must === null);
+      if (!best) return;
+      path = best;
       path.push({ from: goal, to: start, kind: "comp", ref: c.id });
       var k = key(path);
       if (seen[k]) return;
